@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T19:13:00Z'
+updated_date: '2026-11-29T19:14:00Z'
 labels: []
 dependencies: []
 references:
@@ -14,6 +14,7 @@ references:
   - src/prime-agent-plugin/extension-support/spec-episode.ts
 modified_files:
   - tests/spec_episode_extension.test.mjs
+  - docs/evidence/primeclaw-77-failed-startup.md
 priority: p1
 type: bug
 ordinal: 161000
