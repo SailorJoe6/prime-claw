@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T19:10:00Z'
+updated_date: '2026-11-29T19:12:00Z'
 labels: []
 dependencies: []
 references:
@@ -42,3 +42,9 @@ Scope: Prime Claw task-native Episode recovery only. No Prime Agent source chang
 3. Update the editable task-native workflow and affected tool guidance: the owner inspects saved/live sessions, messages and pending actions, and exact Orca worktree, terminal, automation and run facts. The owner decides whether to resume or bind without replay, explicitly retry when evidence rules out prior delivery, retire with operator authority, or preserve evidence when facts are unresolved. Keep launch history as evidence, not a veto. No automatic retry, replacement gate, extra recovery state, ownership-file hand edits, or Prime Agent changes.
 4. In the disposable regression prove same-operation recovery with unchanged branch/worktree and exactly one initial assignment, or authorized exact retirement followed by a successful fresh operation with one durable worktree-rooted session and one initial assignment. Verify no replay on bind-only, no action on a foreign or changed target, and no changes to unrelated owner entries/resources. Run the focused Episode regressions and required Docker tier-1 probe; report exact before/after identities and observed outcomes.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Execution slice 1: establish the failed startup boundary in a disposable Docker test. Exercise the real allocation and launch/bind code with a fixture launch that fails before a durable session exists. Capture exact worktree, launch and session facts and confirm the unrelated owner is untouched. Recovery behavior remains for the next slice.
+<!-- SECTION:NOTES:END -->
