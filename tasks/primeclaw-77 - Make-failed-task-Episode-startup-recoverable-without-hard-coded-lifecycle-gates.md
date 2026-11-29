@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T19:56:00Z'
+updated_date: '2026-11-29T20:00:00Z'
 labels: []
 dependencies: []
 references:
@@ -22,6 +22,7 @@ modified_files:
   - src/prime-agent-plugin/extensions/reviewed-plan.ts
   - src/prime-agent-plugin/extension-support/task-episode-cleanup.ts
   - src/prime-agent-plugin/skills/prime-claw-oversee-episode/SKILL.md
+  - tests/test_reviewed_plan_extension.py
 priority: p1
 type: bug
 ordinal: 161000
@@ -79,10 +80,12 @@ Slice 5: distinguish separately authorized cleanup-only retirement from relaunch
 Slice 5 published as 93a3359f4de50132ffb8b37d1a2b38ff447d7c5c. Editable oversight and startup guidance now distinguish separately authorized cleanup-only retirement from relaunch, replay, or fresh assignment. Present quiescence, non-runnability, and exact identity must be established; watchTimedOut with an unobserved dispatch_failed and terminal snapshot does not prove nondelivery. The disposable real Git/Backlog and simulated Orca case removed only the exact failed allocation and launcher, kept the foreign owner/worktree/branch/session and published task unchanged, retained simulated run history with delivery explicitly unknown, and made no new allocation, dispatch or assignment. No production gate or history store was added. Offline Docker Episode suite: 346 passed, 0 failed/skipped. Source-mode Tier-1 probe passed with network absence and teardown verified; run 20261129T195058Z-69694-837f83a7, repository SHA-256 0bd5b31a0b7a331c7ca0d4f4e89ce1c918ca38add22b0783f1ec6d5717461521 matched the tested worktree. The prior baseline-matched cross-worktree REPL failure was not rerun; live Orca and live PAPI-29 were not accessed or validated. No merge, activation or restart.
 
 Slice 6 owner review: preserve the bound Orca primary and owned terminal set on exact session rebind, prove foreign shell cleanup refusal, report launch binding without inferring assignment admission, and run isolated native explicit-session zero-send rebind and Docker checks. Keep cleanup-only semantics and internal active reuse unchanged.
+
+Slice 6 published as 40d1a7cc4eba262f086238584e12a224f5901b52. Exact session rebind requires the originally bound Orca primary and preserves the owned handles; a first bind claims only its verified primary. Disposable Git/Backlog tests with simulated Orca rejected a substitute primary, preserved owned handles, left an unrelated shell outside ownership, and proved that shell still blocks finalization. Public Orca launch now reports observed run and session/terminal binding without claiming initial assignment admission. Editable guidance distinguishes public admission from unchanged internal active reuse. Cleanup-only evidence is unchanged. Offline Docker Episode suite: 346 passed, no failures or skips. Source-mode Tier-1 probe 20261129T195759Z-92634-ffad2521 passed with network absence and teardown verified (repository content SHA-256 4c33afbd7029619fc572016e0f594f099c5b69a0f454e316e7c022e3b03e544d). Explicit sessionId replaces launch syntax in test_native_same_operation_creation_recovery_and_session_binding. Dedicated Docker run 20261129T195802Z-92593-2afd6d0a failed before reading fixture proof: probe teardown found a remaining launch wrapper process after reporting the isolated daemon stopped; native zero-send proof remains unverified. Reproduce with the verified source TIER1_ENV_FILE and uvx --with pyyaml --from pytest python -m pytest tests/test_reviewed_plan_extension.py::test_native_same_operation_creation_recovery_and_session_binding -q -m container. The separate baseline-matched cross-worktree REPL failure was not rerun. No live PAPI-29 access or mutation, merge, activation, restart or Prime Agent source changes.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Published candidate covers exact failed-startup recovery without lifecycle-label vetoes and separately authorized cleanup-only retirement without inferring historical nondelivery. The disposable cases preserve exact identities and unrelated resources; cleanup-only starts nothing new. All 346 Episode tests and the source-mode Tier-1 probe passed. Earlier cross-worktree REPL failure remains unresolved. Candidate for owner review only.
+Owner-review candidate preserves exact Orca terminal ownership and reports observed binding without inferring assignment admission. Disposable regression and all 346 Episode checks pass; source-mode Tier-1 probe passes. Dedicated native rebind test failed during probe teardown before proof was read. Earlier unrelated cross-worktree REPL failure remains unresolved. Candidate for review only.
 <!-- SECTION:FINAL_SUMMARY:END -->
