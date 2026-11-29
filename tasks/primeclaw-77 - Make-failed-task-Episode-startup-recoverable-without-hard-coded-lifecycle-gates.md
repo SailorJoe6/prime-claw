@@ -6,12 +6,14 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T19:12:00Z'
+updated_date: '2026-11-29T19:13:00Z'
 labels: []
 dependencies: []
 references:
   - REQUIREMENTS.md
   - src/prime-agent-plugin/extension-support/spec-episode.ts
+modified_files:
+  - tests/spec_episode_extension.test.mjs
 priority: p1
 type: bug
 ordinal: 161000
