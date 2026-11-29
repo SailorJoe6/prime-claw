@@ -20,6 +20,7 @@ modified_files:
   - .prime-claw/workflows/implement-task.md
   - src/prime-agent-plugin/workflows/implement-task.md
   - src/prime-agent-plugin/extensions/reviewed-plan.ts
+  - src/prime-agent-plugin/extension-support/task-episode-cleanup.ts
 priority: p1
 type: bug
 ordinal: 161000
