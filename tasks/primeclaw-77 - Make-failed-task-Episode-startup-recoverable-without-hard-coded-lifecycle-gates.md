@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T19:20:00Z'
+updated_date: '2026-11-29T19:21:00Z'
 labels: []
 dependencies: []
 references:
@@ -15,6 +15,11 @@ references:
 modified_files:
   - tests/spec_episode_extension.test.mjs
   - docs/evidence/primeclaw-77-failed-startup.md
+  - src/prime-agent-plugin/extension-support/episode-ownership.ts
+  - src/prime-agent-plugin/extension-support/spec-episode.ts
+  - .prime-claw/workflows/implement-task.md
+  - src/prime-agent-plugin/workflows/implement-task.md
+  - src/prime-agent-plugin/extensions/reviewed-plan.ts
 priority: p1
 type: bug
 ordinal: 161000
