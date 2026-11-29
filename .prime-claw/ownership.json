@@ -50,19 +50,19 @@
       "ownerSessionId": "01a214d2-8be0-7589-8d54-916cec5ec74b",
       "taskId": "PRIMECLAW-77",
       "taskPath": ".backlog/tasks/primeclaw-77 - Make-failed-task-Episode-startup-recoverable-without-hard-coded-lifecycle-gates.md",
-      "providerRevision": "659bce0ce7113bc7251a6c137f44b8747ad74ae3",
+      "providerRevision": "833db6bcdf50d81b651879f58cc5125b17070f27",
       "taskEvidence": {
         "kind": "backlog-git",
         "repository": {
           "topology": "independent",
           "identity": "8d055564e068209c019fac18772556ba09583282363fa9d4ab7dfbf7e0094d2d"
         },
-        "commit": "659bce0ce7113bc7251a6c137f44b8747ad74ae3",
+        "commit": "833db6bcdf50d81b651879f58cc5125b17070f27",
         "path": "tasks/primeclaw-77 - Make-failed-task-Episode-startup-recoverable-without-hard-coded-lifecycle-gates.md"
       },
       "baseRef": "53077e7ecb030ae93f56fc68d46f66f7042a3af8",
       "createdAt": "2026-11-29T19:10:34.124Z",
-      "updatedAt": "2026-11-29T19:47:18.760Z",
+      "updatedAt": "2026-11-29T19:53:39.194Z",
       "integrationBranch": "main",
       "projectSetupId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf",
       "worktreeName": "prime-claw-primeclaw-77-episode-206ea06c",
@@ -70,7 +70,7 @@
       "worktreeIdentity": "wt2:local:0d74181a-2ccb-497a-b7a9-64521dd10be3",
       "worktree": "/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-77-episode-206ea06c",
       "branch": "JLanders/prime-claw-primeclaw-77-episode-206ea06c",
-      "head": "74897958a321ea6d7ef2bdb7aa236ee1dca21d59",
+      "head": "93a3359f4de50132ffb8b37d1a2b38ff447d7c5c",
       "launchAutomationName": "prime-claw-launch-206ea06c-5d43-45d1-9366-cf173e73f579",
       "episodeId": "01a228b7-c372-73ca-b29b-b728aca59f42",
       "episodeSessionFile": "/Users/jlanders/.prime/agent/sessions/01a228b7-c372-73ca-b29b-b728aca59f42.jsonl",
