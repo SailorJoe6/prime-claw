@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T19:45:00Z'
+updated_date: '2026-11-29T19:49:00Z'
 labels: []
 dependencies: []
 references:
@@ -73,6 +73,8 @@ Slice 3 published as 84a9b8ef9bc11de2cb5b12b7a95446f47fa21279. The disposable re
 Slice 4: exact operation arguments select launch or bind; ordinary active reuse stays separate. Reuse the disposable startup fixture to prove a retained label does not veto same-session binding, explicit launch still refuses existing session/terminal resources, and no second assignment occurs. Validate the exact candidate in Docker and attempt documented Tier-1 source mode.
 
 Slice 4 published as 74897958a321ea6d7ef2bdb7aa236ee1dca21d59. Exact operation arguments now select native launch or bind without the provisioning/uncertain-only veto or active-label reuse shortcut; ordinary active reuse remains unchanged. The disposable real Git/Backlog and simulated Orca regression binds the same durable session from an inactive-labeled fixture record, binds again under active and returns native message evidence, and rejects explicit launch against the existing session/terminal. Wrong operation, changed worktree identity and unrelated resources remain covered; exactly one initial assignment. Docker Episode suite: 345 passed, 0 failed/skipped. Full scripts/test-tier1.sh --probe passed in source mode using a dedicated TIER1_ENV_FILE and independently verified cwd-fix-v0.9.8-r1 source (tag object, commit, tree, HTTPS remote, lockfile); runtime network absence and teardown verified. Run 20261129T194102Z-36358-ab43892a; manifest repository content SHA-256 36eaff4b38c64ab6abb923c6c259ce77c826edb056bc27b195d547f5db409aa8 matched the tested precommit worktree. Default source loader passed; the separate native cross-worktree REPL test still fails at native_observation_entry.mts:431 (details.delivery.first), matching the prior baseline in the same image. No live Orca validation, PAPI-29 mutation, merge, activation, restart or Prime Agent source edits.
+
+Slice 5: distinguish separately authorized cleanup-only retirement from relaunch or fresh assignment. In the disposable retirement-only case, establish exact current quiescence and non-runnability while keeping historical delivery unknown; verify retained evidence, no new dispatch or allocation, and unchanged foreign resources. No new production gate or history store.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
