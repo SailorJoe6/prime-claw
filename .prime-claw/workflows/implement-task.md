@@ -587,7 +587,12 @@ returned facts; binding alone does not prove implementation started or finished.
 An unavailable/inactive routing identity or ambiguous session/terminal binding
 needs factual recovery, not an inferred replacement launch. An exact operation
 request selects launch or bind from its arguments, not the stored lifecycle
-label. Ordinary active reuse is separate. If an existing session or terminal
+label. A rebind verifies the recorded primary terminal and preserves existing
+terminal ownership; inventory does not confer ownership. A successful Orca
+launch reports an observed run and session/terminal binding, not proof that
+the initial assignment was admitted. Without an operation ID, public
+`create_task_episode` uses normal admission, not the internal allocator's
+active reuse path. If an existing session or terminal
 conflicts with a launch request, inspect it; do not retry or switch actions
 implicitly. No merge, activation, abandonment or destructive cleanup authority
 is added.

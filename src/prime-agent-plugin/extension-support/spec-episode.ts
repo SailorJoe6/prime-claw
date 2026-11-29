@@ -2644,9 +2644,15 @@ export async function allocateReservedTaskEpisode(
             || !samePath(binding.published.sessionFile, session.sessionFile)) {
           throw new Error("Existing-operation session changed during binding");
         }
+        if (existing.terminalHandle !== undefined && existing.terminalHandle !== binding.terminal.handle) {
+          throw new Error("Existing-operation binding did not observe the originally owned primary Orca terminal");
+        }
+        // Inventory is not ownership evidence. First bind claims only the
+        // verified primary; rebind does not expand the recorded owned set.
         const bound = updated(existing, {
           episodeId: session.sessionId, episodeSessionFile: session.sessionFile, episodeActiveSessionId: route,
-          terminalHandle: binding.terminal.handle, terminalHandles: [...new Set(terminals.map((terminal) => terminal.handle))].sort(),
+          terminalHandle: binding.terminal.handle,
+          terminalHandles: existing.terminalHandles ?? [binding.terminal.handle],
           status: "active", uncertaintyReason: undefined,
         });
         store.write(repo, bound);

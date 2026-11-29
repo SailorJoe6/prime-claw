@@ -571,8 +571,10 @@ pi.on('session_start',async(_event,ctx)=>{
   // not a synthetic status change after a previously acknowledged success.
   assert.equal(assignments(result.sessionObservation.messages).length,1);
   assert.equal(discardedLaunchReceipts,1);
-  const replay=await allocateReservedTaskEpisode('RECOVERY-1',ctx,deps,undefined,{operationId:operation});
-  assert.equal(replay.reused,true);assert.equal(replay.episodeId,result.episodeId);
+  const rebound=await allocateReservedTaskEpisode('RECOVERY-1',ctx,deps,undefined,{operationId:operation,sessionId:result.episodeId});
+  assert.equal(rebound.reused,true);
+  for(const key of ['episodeId','episodeSessionFile','terminalHandle','terminalHandles']) assert.deepEqual(rebound[key],result[key]);
+  assert.deepEqual(rebound.terminalHandles,[tab.handle]);
   assert.equal(commands.slice(countBeforeBind).some(a=>['create','run','remove'].includes(a[1])),false);
   assert.equal((await publisher.list()).filter(s=>s.cwd===wt.path).length,1);
   const messagesAfterReuse=await publisher.getMessages(result.episodeActiveSessionId);
@@ -590,7 +592,7 @@ pi.on('session_start',async(_event,ctx)=>{
   const proof={scope:'scripted application of reviewed Markdown decisions through real same-operation native interfaces',
    realOrca:true,realDaemon:true,originalBindingsPreserved:true,otherOwnerAndUnrelatedStagingPreserved:true,
    nativeLateFailure:failed.code,missingTargetClonePrepared:true,worktreeAllocations:1,sessionAllocations:1,
-   initialAssignments:1,initialAutomationRuns:1,existingSessionBinding:true,activeReplay:true,extraDeliveryOnReuse:false,
+   initialAssignments:1,initialAutomationRuns:1,existingSessionBinding:true,explicitSessionRebind:true,extraDeliveryOnRebind:false,
    zeroStatusPublication:true,exactVisibleConnectedWritableTab:true,durableSavedAssignmentCount:1,
    lostNativeLaunchReceipt:true,dispatchStoppedWhileCompletionUnresolved:true,nativeEvidenceResolvedCompletion:true,
    knownLaunchIdentityPreserved:true,retainedDisabledAutomation:true,
@@ -703,7 +705,7 @@ finally:
     assert proof["realOrca"] and proof["realDaemon"]
     assert proof["originalBindingsPreserved"] and proof["otherOwnerAndUnrelatedStagingPreserved"]
     assert proof["worktreeAllocations"] == proof["sessionAllocations"] == proof["initialAssignments"] == 1
-    assert proof["existingSessionBinding"] and proof["activeReplay"] and not proof["extraDeliveryOnReuse"]
+    assert proof["existingSessionBinding"] and proof["explicitSessionRebind"] and not proof["extraDeliveryOnRebind"]
     assert proof["zeroStatusPublication"] and proof["exactVisibleConnectedWritableTab"]
     (tier1_container.share.parent / "creation-native-same-operation-recovery.json").write_text(json.dumps(proof, indent=2) + "\n")
 

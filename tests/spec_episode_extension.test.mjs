@@ -3400,6 +3400,7 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
       native.sessions.push({ sessionId: "recovered-session", activeSessionId: "recovered-route", sessionFile, cwd: worktree.path });
       native.terminals.push({ handle: "recovered-terminal", worktreeId: worktree.id, worktreePath: worktree.path,
         agentIdentity: "prime-agent", visible: true, connected: true, writable: true, tabId: "tab", leafId: "leaf" });
+      if (!retire) native.terminals.push({ handle: "owned-launch-shell", worktreeId: worktree.id, worktreePath: worktree.path });
       return "recovery-run";
     },
     async removeAutomation(id) {
@@ -3589,6 +3590,14 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
     retire ? { ...dependencies, ownership: undefined } : dependencies,
     { operationId: current.operationId, sessionId: current.episodeId });
   if (!retire) {
+    assert.deepEqual(current.terminalHandles, ["owned-launch-shell", "recovered-terminal"]);
+    const primary = native.terminals[0];
+    native.terminals[0] = { ...primary, handle: "replacement-primary" };
+    orca.readTerminalScreen = async () => ({ source: "screen", text: "← manage" });
+    await assert.rejects(observeBinding(), /originally owned primary Orca terminal/);
+    assert.deepEqual(f.diskRecord(), current);
+    native.terminals[0] = primary;
+    native.terminals.push({ handle: "unrelated-shell", worktreeId: worktree.id, worktreePath: worktree.path });
     // Change only the label of a real, fully bound fixture record. This is not
     // a suggested recovery step; it proves dispatch depends on the requested action.
     const inactive = { ...current, status: "inactive" };
@@ -3598,6 +3607,27 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
   }
   const replay = await observeBinding();
   assert.equal(replay.reused, true);
+  assert.equal(replay.terminalHandle, current.terminalHandle);
+  assert.deepEqual(replay.terminalHandles, current.terminalHandles);
+  if (!retire) {
+    f.git(current.worktree, "push", "-qu", "origin", current.branch);
+    const cleanup = new CliTaskEpisodeCleanupAdapter(f.root, baseRef, {
+      sessions: publisher,
+      runner: { run(command, args, options) {
+        if (command !== "orca") return f.runner.run(command, args, options);
+        assert.ok(args.includes(`id:${worktree.id}`));
+        const result = args[0] === "terminal" && args[1] === "list" ? { terminals: native.terminals }
+          : args[0] === "worktree" && args[1] === "show" ? { worktree: { ...worktree,
+            identity: { key: worktree.identity }, projectHostSetupId: placement.id } } : assert.fail("unexpected Orca mutation");
+        return { status: 0, stdout: JSON.stringify({ ok: true, result }), stderr: "" };
+      } },
+    });
+    const beforeCleanup = f.diskRecord();
+    await assert.rejects(finalizeTaskEpisodeCleanup(f.taskId, baseRef, "abandoned", f.ctx, { cleanup,
+      taskRunner: f.runner }), /foreign Orca terminal/);
+    assert.deepEqual(f.diskRecord(), beforeCleanup);
+    assert.ok(native.terminals.some((terminal) => terminal.handle === "unrelated-shell"));
+  }
   assert.deepEqual(replay.sessionObservation.messages, [{ role: "user", content: native.assignments[0] }]);
   await assert.rejects(createTaskEpisode(f.taskId, "launch-with-bound-session", f.ctx,
     retire ? { ...dependencies, ownership: undefined } : dependencies,
@@ -4028,6 +4058,8 @@ test("registered existing-operation continuation proves oversized legacy Backlog
   for (const key of ["ownerSessionId", "provider", "taskId", "taskPath", "operationId", "baseRef", "engine", "projectSetupId", "worktreeName", "worktreeId", "worktreeIdentity", "worktree", "branch", "head"])
     assert.equal(result.details[key], f.original[key], key);
   assert.equal(result.details.episodeId, f.session.sessionId);
+  assert.match(result.content[0].text, /Observed an Orca launch run and bound durable session .* and terminal .*Binding does not establish initial execute assignment admission/);
+  assert.doesNotMatch(result.content[0].text, /One fixed execute assignment was admitted/);
   assert.equal(f.calls.filter(([name]) => name === "auto-run").length, 1);
   assert.equal(f.calls.filter(([name]) => name === "prepare-existing").length, 1);
   assert.equal(f.calls.some(([name]) => ["orca-create", "local-create", "fresh", "execute", "promote", "commit", "setups"].includes(name)), false);

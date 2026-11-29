@@ -76,3 +76,15 @@ only the failed worktree and owner slot, and leaves the foreign resources and
 published task unchanged. There is no new launch, dispatch, or allocation.
 This is disposable Git/Backlog evidence with simulated Orca, not live Orca
 validation or authority to retire anything outside the fixture.
+
+## Owner review: rebind does not extend terminal ownership
+
+The exact-session operation verifies the originally bound primary terminal and
+preserves the existing owned handles. If no primary was established, it binds
+only the verified Prime Agent terminal. The disposable recovery fixture rejects
+a substitute primary, preserves the originally owned handles, and shows that
+an unrelated shell remains outside ownership and blocks cleanup. The public
+Orca launch reply distinguishes the observed run and session/terminal binding
+from initial assignment admission. Explicit session rebind does not send a
+prompt. The native recovery fixture now requests that action with `sessionId`
+and checks native mutations and the durable user-message count.
