@@ -559,9 +559,10 @@ A missing ownership session ID, empty current terminal screen or absent current
 run is NOT proof that an assignment was never delivered. Removal may retire
 automation history, and a saved session may be inactive. Retain raw results and
 warnings; do not classify delivery from an error string or absence alone.
-If delivery remains ambiguous, preserve resources and report the actual gap.
-Never replay an uncertain launch or choose another operation. Any justified
-ownership correction follows only Owner-led creation recovery above.
+If delivery remains ambiguous, do not relaunch or replay; report the actual
+gap. Preserve resources unless the operator separately authorizes cleanup-only
+retirement on the current safety facts below. Any justified ownership
+correction follows only Owner-led creation recovery above.
 
 When actual evidence establishes that this same operation has no session or
 initial assignment, call `create_task_episode` with the exact canonical `taskId`
@@ -602,10 +603,13 @@ allocation or assignment delivery; failure is not proof that none happened.
 Inspect the exact current provider task, native history/command results,
 ownership entry, code base, worktree/branch, session and assignment-delivery
 facts before choosing a disposition. Preserve the same operation and resources.
-When the operator authorizes retirement of the exact unbound allocation, follow
-`prime-claw-oversee-episode` for cleanup. Account for any live launch and preserve
-needed native evidence before retiring a launcher or worktree. Verified cleanup
-is separate from any later decision to start fresh; never retry automatically.
+For separately operator-authorized cleanup-only retirement of the exact
+unbound allocation, follow `prime-claw-oversee-episode`. Verify exact identity,
+present quiescence and non-runnability; stop for unresolved identity or live,
+pending, runnable or conflicting resources. Preserve needed native evidence
+before retiring a launcher or worktree. Historical delivery may stay unknown;
+cleanup does not prove nondelivery or authorize relaunch or replay. Verified
+cleanup is separate from any later decision to start fresh or assign again.
 
 The owning Conversation applies the existing lifecycle guidance: if actual
 facts prove no owned resources or delivery exist, decide whether returning the

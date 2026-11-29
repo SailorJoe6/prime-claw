@@ -62,3 +62,17 @@ default loader check passed. This establishes that the failure predates the
 retirement change, not its root cause. `scripts/test-tier1.sh --probe` did not
 start: the worktree had no source-selector `.env`. Use a verified
 `PRIME_AGENT_SOURCE` via the worktree `.env` or `TIER1_ENV_FILE` for the full probe.
+
+## Cleanup-only retirement with unknown historical delivery
+
+A `watchTimedOut` result may surface as unobserved `dispatch_failed` with a
+terminal snapshot; it does not prove nondelivery. The cleanup-only fixture
+models that history separately from the exact disabled launcher, non-pending
+run, and current session and terminal observations. It removes the launcher
+and calls the existing cleanup with the exact allocated HEAD and `abandoned`.
+It does not run the fresh-start branch. The fixture checks that cleanup leaves
+the unknown delivery and snapshot intact in simulated native history, removes
+only the failed worktree and owner slot, and leaves the foreign resources and
+published task unchanged. There is no new launch, dispatch, or allocation.
+This is disposable Git/Backlog evidence with simulated Orca, not live Orca
+validation or authority to retire anything outside the fixture.

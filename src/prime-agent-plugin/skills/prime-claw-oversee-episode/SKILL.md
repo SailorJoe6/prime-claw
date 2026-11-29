@@ -287,7 +287,25 @@ and the relevant exact active/archive path facts using the procedure above.
 Verify the Episode workspace facts separately; the cleanup observation does not
 prove terminal task publication or report an Episode task-clone publication.
 
-An operator may instead authorize retirement of an exact failed startup allocation with no durable session binding. Review the owner, task, operation, worktree, branch and HEAD, saved/live sessions and terminals, and native automation/run/delivery facts. Account for any launch still able to run; if separately authorized, retire only the exact disabled launcher after preserving evidence needed for review in native history or existing task notes. Stop for unresolved delivery or conflicting resources; an empty roster or a lifecycle label is not proof. Use the exact allocated HEAD and `abandoned` as the cleanup outcome label. This resource-only decision does not imply an archive or task-status change. Verify cleanup before considering a separately authorized fresh startup; do not allocate or assign again automatically.
+An operator may separately authorize **cleanup-only retirement** of an exact
+failed startup allocation with no durable session binding. Verify the owner,
+task, operation, worktree, branch and HEAD. Inspect native saved/live sessions,
+pending actions, terminals, and automation/run facts to establish that the
+allocation is currently quiescent and its launch cannot run again. Stop if
+exact identity is unresolved or a live, pending, runnable or conflicting
+resource remains. An empty roster or a lifecycle label alone is not proof.
+Preserve needed evidence in native history or existing task notes before
+removing resources, including before any separately authorized removal of its
+exact disabled launcher if removal would retire that history.
+
+Historical assignment delivery may remain unknown after those current safety
+checks. An Orca `watchTimedOut` surfaced as unobserved `dispatch_failed` with a
+terminal snapshot is not proof of nondelivery. Record the uncertainty without
+using it alone to veto cleanup or claiming that cleanup resolved it. Use the
+exact allocated HEAD and `abandoned` as the cleanup outcome label. This does
+not authorize archiving, a task-status change, relaunch, replay or another
+assignment. Verify cleanup before considering a separately authorized fresh
+startup.
 
 Call cleanup-only `finalize_task_episode` with exact `taskId`, `episodeHead`, and `merged`/`abandoned` outcome. Factual observations return in text/details. Backlog `providerTaskObservation.active` and, on abandonment, `.archived` report `available` with a Git reference, `absent` after a successful empty lookup, or `unavailable` on proof failure. Verify the literal active/archive path and inspect the exact committed content at the observed integration commit (branch-local) or primary task-clone commit (independent). Compare only verified blobs. For independent Backlog, `previousTaskEvidence` is the recorded prior active checkpoint or `unavailable`; report this gap without treating it as a refusal or undoing completed cleanup. Do not infer absence from unavailable evidence or publication from readability. Beads retains raw observations. Independent Backlog removes its Episode clone: inspect local commits/publication without frozen-revision/equal-head/classifier gates. Preserve unrelated primary work and uncommitted resource bytes. Exact identity/collision/ref/head compare-delete and supported idle-runtime safety remain mechanical. Remove owned resources/descendants/upstream, verify absence; cleanup atomically removes only the unchanged owner entry. No lifecycle edit/push/shared-store/server removal/progress store.
 

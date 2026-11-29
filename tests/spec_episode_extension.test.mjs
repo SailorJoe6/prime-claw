@@ -3345,9 +3345,11 @@ test("session binding failure retains uncertain resources and permits owner-requ
 test("task Episode startup times out after allocating a real worktree", async (t) => {
   await t.test("recovers the exact operation and observes the active binding without replay", (t) => failedTaskStartupFixture(t, false));
   await t.test("retires the exact unbound allocation before a fresh startup", (t) => failedTaskStartupFixture(t, true));
+  await t.test("retires only the quiescent unbound allocation with historical delivery unknown",
+    (t) => failedTaskStartupFixture(t, true, { cleanupOnly: true }));
 });
 
-async function failedTaskStartupFixture(t, retire) {
+async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {}) {
   const f = independentStatusFixture(t); if (!f) return;
   const baseRef = f.git(f.root, "rev-parse", "HEAD");
   const foreignPath = join(f.dir, "foreign-episode");
@@ -3357,10 +3359,11 @@ async function failedTaskStartupFixture(t, retire) {
   f.ownership.write(f.root, foreign);
   const placement = { ...setup(), path: f.root };
   const native = { sessions: [{ sessionId: "foreign-session", cwd: foreignPath }], terminals: [], launches: [], runs: [], removed: [], assignments: [] };
-  let worktree;
+  let worktree, allocations = 0;
   const orca = {
     async listReadySetups() { return [placement]; },
     async createWorktree({ setup, name, baseRef: head }) {
+      allocations++;
       assert.equal(setup.id, placement.id);
       assert.equal(head, baseRef);
       const path = join(f.dir, name), branch = `episode/${name}`;
@@ -3375,7 +3378,16 @@ async function failedTaskStartupFixture(t, retire) {
       return native.launches.length === 1 ? "failed-launch" : "recovery-launch";
     },
     async runAutomation(id) {
-      if (id === "failed-launch") { native.runs.push("failed-run"); return "failed-run"; }
+      if (id === "failed-launch") {
+        native.runs.push("failed-run");
+        if (cleanupOnly) {
+          native.launcher = { id, worktreeId: worktree.id, enabled: false };
+          native.failedRun = { id: "failed-run", automationId: id, worktreeId: worktree.id,
+            status: "dispatch_failed", reason: "watchTimedOut", pending: false,
+            delivery: "unknown", terminalSnapshot: { handle: "timed-out-terminal" } };
+        }
+        return "failed-run";
+      }
       assert.equal(id, "recovery-launch");
       native.runs.push("recovery-run");
       const sessionFile = join(f.dir, "recovered-session.jsonl");
@@ -3390,7 +3402,13 @@ async function failedTaskStartupFixture(t, retire) {
         agentIdentity: "prime-agent", visible: true, connected: true, writable: true, tabId: "tab", leafId: "leaf" });
       return "recovery-run";
     },
-    async removeAutomation(id) { native.removed.push(id); },
+    async removeAutomation(id) {
+      if (cleanupOnly) {
+        assert.equal(native.launcher?.id, id);
+        delete native.launcher;
+      }
+      native.removed.push(id);
+    },
     async listTerminals(id) { assert.equal(id, worktree.id); return native.terminals; },
     async readTerminalScreen(handle) { assert.equal(handle, "recovered-terminal"); return { source: "screen", text: "← manage" }; },
   };
@@ -3453,8 +3471,8 @@ async function failedTaskStartupFixture(t, retire) {
   assert.deepEqual(f.diskRecord(), failed);
   assert.equal(native.launches.length, 1);
 
-  // This adapter knows the failed run delivered nothing. In production that
-  // judgment belongs to the owner after inspecting native evidence.
+  // Only the relaunch scenario assumes nondelivery. Cleanup-only models a
+  // separate owner decision based on current safety, not historical delivery.
   const freshOperation = "fresh-fixture-operation";
   if (retire) {
     let removeError;
@@ -3496,7 +3514,20 @@ async function failedTaskStartupFixture(t, retire) {
     // Account for the failed run and retire its exact disabled automation via
     // the simulated native surface. Finalization is not a launch/retry action.
     assert.deepEqual(native.runs, [failed.launchRunId]);
+    const taskBeforeCleanup = f.view();
+    const taskHeadBeforeCleanup = f.remoteHead(TASK_HISTORY_REF);
+    const retainedRun = cleanupOnly ? structuredClone(native.failedRun) : undefined;
+    if (cleanupOnly) {
+      assert.deepEqual(native.launcher, { id: failed.launchAutomationId,
+        worktreeId: failed.worktreeId, enabled: false });
+      assert.deepEqual(retainedRun, { id: failed.launchRunId, automationId: failed.launchAutomationId,
+        worktreeId: failed.worktreeId, status: "dispatch_failed", reason: "watchTimedOut",
+        pending: false, delivery: "unknown", terminalSnapshot: { handle: "timed-out-terminal" } });
+      assert.ok(!(await publisher.list()).some((session) => session.cwd === failed.worktree));
+      assert.deepEqual(await orca.listTerminals(failed.worktreeId), []);
+    }
     await orca.removeAutomation(failed.launchAutomationId);
+    if (cleanupOnly) assert.equal(native.launcher, undefined, "the exact launcher can no longer run");
     removeError = "fixture Orca worktree removal refused";
     await assert.rejects(finalize(), /fixture Orca worktree removal refused/);
     assert.deepEqual(f.diskRecord(), failed, "incomplete cleanup must retain the owner slot");
@@ -3511,6 +3542,20 @@ async function failedTaskStartupFixture(t, retire) {
     assert.equal(f.git(f.root, "worktree", "list", "--porcelain").includes(failed.worktree), false);
     assert.deepEqual(native.assignments, []);
     assert.deepEqual(native.sessions, [{ sessionId: "foreign-session", cwd: foreignPath }]);
+    if (cleanupOnly) {
+      assert.deepEqual(native.failedRun, retainedRun, "retain native history including unknown delivery");
+      assert.equal(allocations, 1, "no fresh worktree allocation");
+      assert.equal(native.launches.length, 1, "no new launcher");
+      assert.deepEqual(native.runs, [failed.launchRunId], "no run or replay during cleanup");
+      assert.deepEqual(native.removed, [failed.launchAutomationId]);
+      assert.deepEqual(f.view(), taskBeforeCleanup, "no task mutation or retrospective nondelivery claim");
+      assert.equal(f.remoteHead(TASK_HISTORY_REF), taskHeadBeforeCleanup);
+      const registry = JSON.parse(readFileSync(join(f.root, ".prime-claw", "ownership.json"), "utf8"));
+      assert.deepEqual(registry.owners, { [foreign.ownerSessionId]: foreign });
+      assert.equal(f.git(foreignPath, "rev-parse", "HEAD"), baseRef);
+      assert.equal(f.git(foreignPath, "branch", "--show-current"), foreign.branch);
+      return;
+    }
   }
   const recovered = await createTaskEpisode(f.taskId, retire ? "fresh-after-retirement" : "owner-selected-recovery", f.ctx,
     retire ? { ...dependencies, ownership: undefined, reservationOperationId: freshOperation } : dependencies,
