@@ -3343,6 +3343,75 @@ test("session binding failure retains uncertain resources and permits owner-requ
   assert.equal(f.events.some(([kind]) => kind === "cleanup"), false);
 });
 
+test("task Episode startup times out after allocating a real worktree and recording a launch run", async (t) => {
+  const f = independentStatusFixture(t); if (!f) return;
+  const baseRef = f.git(f.root, "rev-parse", "HEAD");
+  const foreignPath = join(f.dir, "foreign-episode");
+  f.git(f.root, "worktree", "add", "-qb", "episode/foreign", foreignPath, baseRef);
+  const foreign = taskReservation({ ownerSessionId: "foreign-owner", taskId: "PRIMECLAW-99",
+    operationId: "foreign-operation", worktree: foreignPath, branch: "episode/foreign", baseRef, head: baseRef });
+  f.ownership.write(f.root, foreign);
+  const placement = { ...setup(), path: f.root };
+  const native = { sessions: [{ sessionId: "foreign-session", cwd: foreignPath }], terminals: [], launches: [], runs: [] };
+  let worktree;
+  const orca = {
+    async listReadySetups() { return [placement]; },
+    async createWorktree({ setup, name, baseRef: head }) {
+      assert.equal(setup.id, placement.id);
+      assert.equal(head, baseRef);
+      const path = join(f.dir, name), branch = `episode/${name}`;
+      f.git(f.root, "worktree", "add", "-qb", branch, path, head);
+      return worktree = { id: `setup-local::${path}`, identity: "wt2:local:failed-start", path, branch,
+        head: f.git(path, "rev-parse", "HEAD"), projectSetupId: placement.id };
+    },
+    async showWorktree(id) { assert.equal(id, worktree.id); return worktree; },
+    async createLaunchAutomation(launch) { assert.equal(launch.worktreeId, worktree.id); native.launches.push(launch); return "failed-launch"; },
+    async runAutomation(id) { assert.equal(id, "failed-launch"); native.runs.push("failed-run"); return "failed-run"; },
+    async listTerminals(id) { assert.equal(id, worktree.id); return native.terminals; },
+  };
+  const publisher = {
+    async list() { return native.sessions; },
+    async createFresh() { assert.fail("Orca, not the publisher, is responsible for initial launch"); },
+    async deliverExecute() { assert.fail("no durable session is available for assignment"); },
+    async reopen() { assert.fail("there is no matching session to reopen"); },
+    close() {},
+  };
+  const dependencies = { ...f.dependencies, orca, publisher, bindingAttempts: 1, wait: async () => {} };
+  // The simulated Orca run returns an ID but never attaches a terminal or creates a
+  // Prime Agent session. Allocation, publication, and the bounded bind loop are real.
+  await assert.rejects(createTaskEpisode(f.taskId, "failed-start", f.ctx, dependencies,
+    { engine: "orca", projectSetupId: placement.id }), /Timed out binding the fresh Prime Agent session/);
+  const failed = f.diskRecord();
+  assert.deepEqual(failed, f.record);
+  assert.equal(failed.ownerSessionId, f.ctx.sessionManager.getSessionId());
+  assert.equal(failed.taskId, f.taskId);
+  assert.equal(failed.operationId, "status-regression-operation");
+  assert.deepEqual([failed.worktree, failed.branch, failed.baseRef, failed.head, failed.worktreeId, failed.worktreeIdentity],
+    [worktree.path, worktree.branch, baseRef, baseRef, worktree.id, worktree.identity]);
+  assert.equal(f.git(failed.worktree, "rev-parse", "HEAD"), baseRef);
+  assert.equal(f.git(failed.worktree, "branch", "--show-current"), failed.branch);
+  assert.equal(failed.status, "uncertain");
+  assert.match(failed.uncertaintyReason, /Timed out binding/);
+  assert.equal(failed.launchAutomationName, `prime-claw-launch-${failed.operationId}`);
+  assert.equal(failed.launchAutomationId, "failed-launch");
+  assert.equal(failed.launchRunId, "failed-run");
+  assert.equal(failed.episodeId, undefined);
+  assert.equal(failed.episodeSessionFile, undefined);
+  assert.equal(failed.episodeActiveSessionId, undefined);
+  assert.equal(native.sessions.some((session) => session.cwd === failed.worktree), false);
+  assert.deepEqual(native.terminals, []);
+
+  await assert.rejects(createTaskEpisode(f.taskId, "bind-missing", f.ctx, dependencies,
+    { operationId: failed.operationId, sessionId: "missing-session" }), /session binding is unavailable/);
+  assert.deepEqual(f.diskRecord(), failed);
+  assert.equal(native.launches.length, 1);
+  assert.deepEqual(native.runs, [failed.launchRunId]);
+  const registry = JSON.parse(readFileSync(join(f.root, ".prime-claw", "ownership.json"), "utf8"));
+  assert.deepEqual(registry.owners[foreign.ownerSessionId], foreign);
+  assert.equal(f.git(foreignPath, "rev-parse", "HEAD"), baseRef);
+  assert.equal(f.git(foreignPath, "branch", "--show-current"), foreign.branch);
+});
+
 test("independent status publication incorporates an authorized selected-ticket edit without whole-store dirt or frozen-head approval", async (t) => {
   const f = independentStatusFixture(t); if (!f) return;
   const before = f.codeSnapshot();
