@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T19:40:00Z'
+updated_date: '2026-11-29T19:45:00Z'
 labels: []
 dependencies: []
 references:
@@ -71,4 +71,12 @@ Slice 3: prove authorized retirement of the exact unbound allocation with real G
 Slice 3 published as 84a9b8ef9bc11de2cb5b12b7a95446f47fa21279. The disposable real Git/Backlog and simulated Orca fixture retires status-regression-operation at its exact original HEAD after a pre-binding failure: refuses a changed Orca identity, an unbound saved session, and an unowned terminal, and retains ownership on native worktree removal failure. Explicit verified cleanup removes the exact failed worktree, nested clone and branch and clears only its owner slot. Separate fresh-fixture-operation creates a different worktree and branch at the same base, binds one durable worktree-rooted session and delivers one initial assignment, without changing the foreign owner/worktree/branch/session. Same-operation recovery remains covered. Removed priorLaunches in favor of native history and existing task notes. Docker Episode tests: 345 passed, 0 failed, 0 skipped. Default source loader passed. Native cross-worktree REPL fails at native_observation_entry.mts:431 (details.delivery.first) on both 44c164129b2ff20ce223ced778b523d883fdb127 and candidate with the identical offline source image sha256:ccb680ca283850165e604b6913b4800bf6db5e814aeb458b48cf9168fb34cde0; cause not established. Full scripts/test-tier1.sh --probe did not start: missing source-selector .env; configure verified PRIME_AGENT_SOURCE via .env or TIER1_ENV_FILE. No live Orca validation, PAPI-29 action, merge, activation, restart or Prime Agent source change.
 
 Slice 4: exact operation arguments select launch or bind; ordinary active reuse stays separate. Reuse the disposable startup fixture to prove a retained label does not veto same-session binding, explicit launch still refuses existing session/terminal resources, and no second assignment occurs. Validate the exact candidate in Docker and attempt documented Tier-1 source mode.
+
+Slice 4 published as 74897958a321ea6d7ef2bdb7aa236ee1dca21d59. Exact operation arguments now select native launch or bind without the provisioning/uncertain-only veto or active-label reuse shortcut; ordinary active reuse remains unchanged. The disposable real Git/Backlog and simulated Orca regression binds the same durable session from an inactive-labeled fixture record, binds again under active and returns native message evidence, and rejects explicit launch against the existing session/terminal. Wrong operation, changed worktree identity and unrelated resources remain covered; exactly one initial assignment. Docker Episode suite: 345 passed, 0 failed/skipped. Full scripts/test-tier1.sh --probe passed in source mode using a dedicated TIER1_ENV_FILE and independently verified cwd-fix-v0.9.8-r1 source (tag object, commit, tree, HTTPS remote, lockfile); runtime network absence and teardown verified. Run 20261129T194102Z-36358-ab43892a; manifest repository content SHA-256 36eaff4b38c64ab6abb923c6c259ce77c826edb056bc27b195d547f5db409aa8 matched the tested precommit worktree. Default source loader passed; the separate native cross-worktree REPL test still fails at native_observation_entry.mts:431 (details.delivery.first), matching the prior baseline in the same image. No live Orca validation, PAPI-29 mutation, merge, activation, restart or Prime Agent source edits.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Published candidate removes lifecycle-label vetoes from exact Task Episode launch/bind and preserves ordinary active reuse and concrete conflict checks. Disposable failure, recovery, bind-without-replay, exact retirement, and distinct fresh startup are verified. All 345 Episode tests and the full isolated Tier-1 probe passed; the separately matched cross-worktree source-loader failure remains unresolved. Candidate for owner review only.
+<!-- SECTION:FINAL_SUMMARY:END -->
