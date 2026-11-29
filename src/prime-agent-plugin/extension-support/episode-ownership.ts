@@ -43,7 +43,16 @@ export interface LegacyEpisodeOwnershipRecord extends EpisodeOwnershipBase {
   bundleDigest: string;
 }
 
+interface TaskLaunchEvidence {
+  launchAutomationName?: string;
+  launchAutomationId?: string;
+  launchRunId?: string;
+  uncertaintyReason?: string;
+}
+
 interface TaskEpisodeOwnershipBase extends EpisodeOwnershipBase {
+  /** Prior launch facts only; never used to infer delivery or eligibility. */
+  priorLaunches?: TaskLaunchEvidence[];
   version: 2;
   /** Canonical provider-native task ID. */
   taskId: string;
@@ -119,7 +128,7 @@ const COMMON_RECORD_FIELDS = new Set<string>([
 ]);
 const LEGACY_RECORD_FIELDS = new Set<string>([...COMMON_RECORD_FIELDS, "sourceLocation", "slug", "bundleDigest"]);
 const BACKLOG_TASK_RECORD_FIELDS = new Set<string>([
-  ...COMMON_RECORD_FIELDS, "provider", "taskId", "integrationBranch", "taskPath", "providerRevision", "taskEvidence", "cleanupHead",
+  ...COMMON_RECORD_FIELDS, "provider", "taskId", "integrationBranch", "taskPath", "providerRevision", "taskEvidence", "cleanupHead", "priorLaunches",
 ]);
 const BEADS_TASK_RECORD_FIELDS = new Set<string>([
   ...COMMON_RECORD_FIELDS, "provider", "taskId", "integrationBranch", "providerRevision", "taskEvidence", "cleanupHead",
@@ -249,7 +258,12 @@ export function parseEpisodeOwnership(value: unknown, path = "episode ownership"
       && hasOnlyFields(item, LEGACY_RECORD_FIELDS);
     if (!legacy) throw new Error(`Episode ownership has an unsupported shape: ${path}`);
   } else {
-    const commonTask = canonicalTaskId(item.taskId)
+    const launchEvidenceFields = new Set(["launchAutomationName", "launchAutomationId", "launchRunId", "uncertaintyReason"]);
+    const validPriorLaunches = item.priorLaunches === undefined || (Array.isArray(item.priorLaunches)
+      && item.priorLaunches.every((entry) => entry && typeof entry === "object" && !Array.isArray(entry)
+        && Object.keys(entry).length > 0 && hasOnlyFields(entry, launchEvidenceFields)
+        && Object.values(entry).every((field) => typeof field === "string" && field.length > 0)));
+    const commonTask = validPriorLaunches && canonicalTaskId(item.taskId)
       && (item.integrationBranch === undefined || exactIntegrationBranch(item.integrationBranch))
       && GIT_OID.test(String(item.baseRef))
       && (item.cleanupHead === undefined || GIT_OID.test(String(item.cleanupHead)));

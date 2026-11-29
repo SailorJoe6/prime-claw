@@ -750,7 +750,7 @@ export function createReviewedPlanExtension(dependencies?: ReviewedPlanDependenc
         properties: {
           taskId: { type: "string", description: "Canonical provider-native task ID" },
           host: { type: "string", description: "Optional stable id:<project-host-setup-id> placement" },
-          operationId: { type: "string", description: "Exact existing allocated operation ID" },
+          operationId: { type: "string", description: "Exact existing allocated operation ID. Without sessionId, requests one launch after the owning Conversation rules out prior delivery and conflicting live launch under implement-task guidance." },
           sessionId: { type: "string", description: "Exact existing durable session ID to bind without an assignment" },
         },
         required: ["taskId"],

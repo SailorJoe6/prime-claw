@@ -569,9 +569,12 @@ and existing `operationId`. This requests only the existing post-worktree native
 preparation and launch steps, with ONE initial execute assignment. Omit `host`
 to retain persisted placement, or repeat only its exact stable host. It is NOT
 fresh admission; do not run implement-task readiness, reserve again, republish
-In Progress or create another worktree. Existing session/launch resource
-collisions are reported without guessing. A native failure can still follow
-successful effects; inspect rather than retry.
+In Progress or create another worktree. Before invoking, account for any conflicting live launch; a run ID is neither a
+veto nor proof that a new launch is safe. Exact session and terminal collisions
+still refuse. A new attempt records prior launch IDs and uncertainty as evidence
+and uses a separate disabled automation. It does not run, remove or certify the
+old automation. A native failure can still follow successful effects; inspect
+rather than retry.
 
 If the original assignment already reached an exact existing session, inspect
 its complete native messages/state/actions first, then supply that immutable
@@ -580,8 +583,7 @@ Orca Prime Agent session and returns its raw message/state observations without
 sending ANY prompt, automation run or second initial assignment. Judge the
 returned facts; binding alone does not prove implementation started or finished.
 An unavailable/inactive routing identity or ambiguous session/terminal binding
-needs factual recovery, not an inferred replacement launch. Broader failed-launch
-recovery remains outside this narrow path. On success continue normal ownership
+needs factual recovery, not an inferred replacement launch. On success continue normal ownership
 oversight; an already active replay sends no assignment. No merge, activation,
 abandonment or destructive cleanup authority is added.
 

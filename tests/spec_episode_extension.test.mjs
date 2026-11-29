@@ -3343,7 +3343,7 @@ test("session binding failure retains uncertain resources and permits owner-requ
   assert.equal(f.events.some(([kind]) => kind === "cleanup"), false);
 });
 
-test("task Episode startup times out after allocating a real worktree and recording a launch run", async (t) => {
+test("task Episode startup times out after allocating a real worktree and recovers the exact operation", async (t) => {
   const f = independentStatusFixture(t); if (!f) return;
   const baseRef = f.git(f.root, "rev-parse", "HEAD");
   const foreignPath = join(f.dir, "foreign-episode");
@@ -3352,7 +3352,7 @@ test("task Episode startup times out after allocating a real worktree and record
     operationId: "foreign-operation", worktree: foreignPath, branch: "episode/foreign", baseRef, head: baseRef });
   f.ownership.write(f.root, foreign);
   const placement = { ...setup(), path: f.root };
-  const native = { sessions: [{ sessionId: "foreign-session", cwd: foreignPath }], terminals: [], launches: [], runs: [] };
+  const native = { sessions: [{ sessionId: "foreign-session", cwd: foreignPath }], terminals: [], launches: [], runs: [], removed: [], assignments: [] };
   let worktree;
   const orca = {
     async listReadySetups() { return [placement]; },
@@ -3365,9 +3365,30 @@ test("task Episode startup times out after allocating a real worktree and record
         head: f.git(path, "rev-parse", "HEAD"), projectSetupId: placement.id };
     },
     async showWorktree(id) { assert.equal(id, worktree.id); return worktree; },
-    async createLaunchAutomation(launch) { assert.equal(launch.worktreeId, worktree.id); native.launches.push(launch); return "failed-launch"; },
-    async runAutomation(id) { assert.equal(id, "failed-launch"); native.runs.push("failed-run"); return "failed-run"; },
+    async createLaunchAutomation(launch) {
+      assert.equal(launch.worktreeId, worktree.id);
+      native.launches.push(launch);
+      return native.launches.length === 1 ? "failed-launch" : "recovery-launch";
+    },
+    async runAutomation(id) {
+      if (id === "failed-launch") { native.runs.push("failed-run"); return "failed-run"; }
+      assert.equal(id, "recovery-launch");
+      native.runs.push("recovery-run");
+      const sessionFile = join(f.dir, "recovered-session.jsonl");
+      const assignment = native.launches.at(-1).prompt;
+      writeFileSync(sessionFile, [
+        { type: "session", id: "recovered-session", cwd: worktree.path },
+        { type: "message", message: { role: "user", content: assignment } },
+      ].map((row) => JSON.stringify(row)).join("\n") + "\n");
+      native.assignments.push(assignment);
+      native.sessions.push({ sessionId: "recovered-session", activeSessionId: "recovered-route", sessionFile, cwd: worktree.path });
+      native.terminals.push({ handle: "recovered-terminal", worktreeId: worktree.id, worktreePath: worktree.path,
+        agentIdentity: "prime-agent", visible: true, connected: true, writable: true, tabId: "tab", leafId: "leaf" });
+      return "recovery-run";
+    },
+    async removeAutomation(id) { native.removed.push(id); },
     async listTerminals(id) { assert.equal(id, worktree.id); return native.terminals; },
+    async readTerminalScreen(handle) { assert.equal(handle, "recovered-terminal"); return { source: "screen", text: "← manage" }; },
   };
   const publisher = {
     async list() { return native.sessions; },
@@ -3406,6 +3427,51 @@ test("task Episode startup times out after allocating a real worktree and record
   assert.deepEqual(f.diskRecord(), failed);
   assert.equal(native.launches.length, 1);
   assert.deepEqual(native.runs, [failed.launchRunId]);
+  assert.deepEqual(native.assignments, []);
+  await assert.rejects(createTaskEpisode(f.taskId, "wrong-operation", f.ctx, dependencies,
+    { operationId: foreign.operationId }), /does not match the owned operation/);
+  assert.deepEqual(f.diskRecord(), failed);
+  assert.equal(native.launches.length, 1);
+
+  const originalIdentity = worktree.identity;
+  worktree.identity = "wt2:local:changed";
+  await assert.rejects(createTaskEpisode(f.taskId, "changed-worktree", f.ctx, dependencies,
+    { operationId: failed.operationId }), /does not match the exact owned resource/);
+  worktree.identity = originalIdentity;
+  assert.deepEqual(f.diskRecord(), failed);
+  assert.equal(native.launches.length, 1);
+
+  // This adapter knows the failed run delivered nothing. In production that
+  // judgment belongs to the owner after inspecting native evidence.
+  const recovered = await createTaskEpisode(f.taskId, "owner-selected-recovery", f.ctx, dependencies,
+    { operationId: failed.operationId });
+  const current = f.diskRecord();
+  assert.equal(recovered.status, "active");
+  for (const key of ["ownerSessionId", "operationId", "worktreeId", "worktreeIdentity", "worktree", "branch", "head", "baseRef"]) {
+    assert.equal(current[key], failed[key], key);
+  }
+  assert.deepEqual(current.priorLaunches, [{ launchAutomationName: failed.launchAutomationName,
+    launchAutomationId: "failed-launch", launchRunId: "failed-run", uncertaintyReason: failed.uncertaintyReason }]);
+  assert.equal(current.episodeId, "recovered-session");
+  assert.equal(current.episodeActiveSessionId, "recovered-route");
+  assert.equal(current.terminalHandle, "recovered-terminal");
+  const rows = readFileSync(current.episodeSessionFile, "utf8").trimEnd().split("\n").map(JSON.parse);
+  assert.deepEqual(rows[0], { type: "session", id: current.episodeId, cwd: failed.worktree });
+  assert.equal(rows.length, 2);
+  assert.equal(native.assignments.length, 1);
+  assert.equal(rows[1].message.content, native.assignments[0]);
+  assert.ok(native.assignments[0].includes(`<operator-episode-task>\n${f.taskId}\n</operator-episode-task>`));
+  assert.equal(native.launches.length, 2);
+  assert.notEqual(native.launches[1].name, native.launches[0].name);
+  assert.deepEqual(native.runs, ["failed-run", "recovery-run"]);
+  assert.deepEqual(native.removed, ["recovery-launch"]);
+  assert.equal(f.git(failed.worktree, "rev-parse", "HEAD"), baseRef);
+  assert.equal(f.git(failed.worktree, "branch", "--show-current"), failed.branch);
+  const replay = await createTaskEpisode(f.taskId, "active-reobservation", f.ctx, dependencies,
+    { operationId: failed.operationId, sessionId: current.episodeId });
+  assert.equal(replay.reused, true);
+  assert.equal(native.assignments.length, 1);
+  assert.equal(native.launches.length, 2);
   const registry = JSON.parse(readFileSync(join(f.root, ".prime-claw", "ownership.json"), "utf8"));
   assert.deepEqual(registry.owners[foreign.ownerSessionId], foreign);
   assert.equal(f.git(foreignPath, "rev-parse", "HEAD"), baseRef);
@@ -3911,8 +3977,8 @@ test("existing-operation targeting and native launch uncertainty preserve origin
   assert.equal(f.current.operationId, f.original.operationId);
   assert.equal(f.current.launchAutomationId, "automation");
   assert.equal(f.current.worktreeId, f.original.worktreeId);
-  const noRetry = await f.tools.get("create_task_episode").execute("inspect-only", {
-    taskId: f.original.taskId, operationId: f.original.operationId,
+  const noRetry = await f.tools.get("create_task_episode").execute("without-exact-continuation", {
+    taskId: f.original.taskId,
   }, undefined, undefined, f.ctx);
   assert.equal(noRetry.isError, true);
   assert.equal(f.calls.filter(([name]) => name === "auto-run").length, 1);
