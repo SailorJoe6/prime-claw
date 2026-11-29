@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T19:17:00Z'
+updated_date: '2026-11-29T19:20:00Z'
 labels: []
 dependencies: []
 references:
@@ -54,4 +54,6 @@ Execution slice 1: establish the failed startup boundary in a disposable Docker 
 Slice 1 published in 44c164129b2ff20ce223ced778b523d883fdb127: added the real Git/Backlog allocation and binding-timeout test using a simulated Orca launch with no attached terminal or matching session. The exact owner record retains automation/run and worktree IDs, branch and HEAD; bind-only rejects a missing session without replay. Unrelated owner/branch/HEAD are unchanged. All five focused cases passed in the offline Tier-1 Docker image. Broader Episode suite still running at the reporting boundary. No production recovery change or live PAPI-29 action. Next: implement owner-selected recovery and extend this fixture through successful recovery; no acceptance criteria checked yet.
 
 Broader suite completed after the initial focused result: full spec_episode_extension.test.mjs in the same offline Tier-1 Docker image: pass 344, fail 0, skipped 0.
+
+Slice 2: use the exact existing-operation launch, only after the owning Conversation establishes no prior delivery or conflicting live launch from native evidence. Preserve failed launch evidence before writing a new attempt. Extend the real Git/Backlog fixture through one controlled successful assignment without changing the operation or worktree. Retirement is not part of this slice.
 <!-- SECTION:NOTES:END -->
