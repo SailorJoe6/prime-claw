@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T19:49:00Z'
+updated_date: '2026-11-29T19:53:00Z'
 labels: []
 dependencies: []
 references:
@@ -75,10 +75,12 @@ Slice 4: exact operation arguments select launch or bind; ordinary active reuse 
 Slice 4 published as 74897958a321ea6d7ef2bdb7aa236ee1dca21d59. Exact operation arguments now select native launch or bind without the provisioning/uncertain-only veto or active-label reuse shortcut; ordinary active reuse remains unchanged. The disposable real Git/Backlog and simulated Orca regression binds the same durable session from an inactive-labeled fixture record, binds again under active and returns native message evidence, and rejects explicit launch against the existing session/terminal. Wrong operation, changed worktree identity and unrelated resources remain covered; exactly one initial assignment. Docker Episode suite: 345 passed, 0 failed/skipped. Full scripts/test-tier1.sh --probe passed in source mode using a dedicated TIER1_ENV_FILE and independently verified cwd-fix-v0.9.8-r1 source (tag object, commit, tree, HTTPS remote, lockfile); runtime network absence and teardown verified. Run 20261129T194102Z-36358-ab43892a; manifest repository content SHA-256 36eaff4b38c64ab6abb923c6c259ce77c826edb056bc27b195d547f5db409aa8 matched the tested precommit worktree. Default source loader passed; the separate native cross-worktree REPL test still fails at native_observation_entry.mts:431 (details.delivery.first), matching the prior baseline in the same image. No live Orca validation, PAPI-29 mutation, merge, activation, restart or Prime Agent source edits.
 
 Slice 5: distinguish separately authorized cleanup-only retirement from relaunch or fresh assignment. In the disposable retirement-only case, establish exact current quiescence and non-runnability while keeping historical delivery unknown; verify retained evidence, no new dispatch or allocation, and unchanged foreign resources. No new production gate or history store.
+
+Slice 5 published as 93a3359f4de50132ffb8b37d1a2b38ff447d7c5c. Editable oversight and startup guidance now distinguish separately authorized cleanup-only retirement from relaunch, replay, or fresh assignment. Present quiescence, non-runnability, and exact identity must be established; watchTimedOut with an unobserved dispatch_failed and terminal snapshot does not prove nondelivery. The disposable real Git/Backlog and simulated Orca case removed only the exact failed allocation and launcher, kept the foreign owner/worktree/branch/session and published task unchanged, retained simulated run history with delivery explicitly unknown, and made no new allocation, dispatch or assignment. No production gate or history store was added. Offline Docker Episode suite: 346 passed, 0 failed/skipped. Source-mode Tier-1 probe passed with network absence and teardown verified; run 20261129T195058Z-69694-837f83a7, repository SHA-256 0bd5b31a0b7a331c7ca0d4f4e89ce1c918ca38add22b0783f1ec6d5717461521 matched the tested worktree. The prior baseline-matched cross-worktree REPL failure was not rerun; live Orca and live PAPI-29 were not accessed or validated. No merge, activation or restart.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Published candidate removes lifecycle-label vetoes from exact Task Episode launch/bind and preserves ordinary active reuse and concrete conflict checks. Disposable failure, recovery, bind-without-replay, exact retirement, and distinct fresh startup are verified. All 345 Episode tests and the full isolated Tier-1 probe passed; the separately matched cross-worktree source-loader failure remains unresolved. Candidate for owner review only.
+Published candidate covers exact failed-startup recovery without lifecycle-label vetoes and separately authorized cleanup-only retirement without inferring historical nondelivery. The disposable cases preserve exact identities and unrelated resources; cleanup-only starts nothing new. All 346 Episode tests and the source-mode Tier-1 probe passed. Earlier cross-worktree REPL failure remains unresolved. Candidate for owner review only.
 <!-- SECTION:FINAL_SUMMARY:END -->
