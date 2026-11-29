@@ -1,6 +1,6 @@
 # PRIMECLAW-77: startup failure before session binding
 
-The regression `task Episode startup times out after allocating a real worktree and recovers the exact operation` uses a disposable Git repository, an independent Backlog store and real linked worktrees. It calls Prime Claw's task Episode creation operation. The Orca fixture returns an automation and run ID, but supplies no attached terminal or matching session. Prime Claw's actual binding loop times out. This models the boundary after allocation and before session creation, not Orca's real daemon takeover behavior.
+The regression `task Episode startup times out after allocating a real worktree` uses a disposable Git repository, an independent Backlog store and real linked worktrees. It calls Prime Claw's task Episode creation operation. The Orca fixture returns an automation and run ID, but supplies no attached terminal or matching session. Prime Claw's actual binding loop times out. This models the boundary after allocation and before session creation, not Orca's real daemon takeover behavior.
 
 The persisted owner slot retains the same task, operation, worktree ID and path, branch and base HEAD, along with the launch name and IDs and the timeout. There is no durable session ID, session file or live route to bind. Asking to bind a missing session does not launch again or send an assignment. The unrelated owner's record and worktree remain unchanged. The launch request and run ID do not prove assignment delivery.
 
@@ -17,13 +17,38 @@ The fixture then supplies positive knowledge that its failed run delivered nothi
 The owner selects the original operation without a `sessionId`. A new disabled
 launch automation targets the same worktree; the adapter records one initial
 execute assignment in a disposable JSONL session and exposes the matching visible
-terminal. Prime Claw binds that session, removes only the new automation and keeps
-the failed automation/run IDs and timeout in `priorLaunches`. The test checks the
+terminal. Prime Claw binds that session and removes only the new automation. The
+fixture retains the failed automation and run in simulated native history; the
+owner can record the timeout and IDs in existing task notes before launch. The test checks the
 unchanged worktree ID, path, branch and HEAD, refuses a wrong operation and changed
 worktree identity, and confirms that reobserving the active session does not send
 another assignment or affect the unrelated owner.
 
+A separate case starts with the same unbound failure. It verifies that cleanup
+refuses a changed Orca worktree, an unbound saved session and an unowned terminal.
+The fixture retires `failed-launch` after accounting for `failed-run`. A native
+worktree removal error leaves the owner entry intact. After explicit clearance,
+cleanup removes the old Git worktree, its nested Backlog clone and its branch,
+and clears only the exact owner slot without requiring a session or assuming a
+remote ref. The fixture then explicitly starts `fresh-fixture-operation` in a
+different worktree and branch at the same base commit. It binds one durable
+worktree-rooted fixture session with one initial assignment and leaves the foreign
+owner, worktree, branch, and session unchanged. Neither cleanup nor reobservation
+sends an assignment.
+
 In real use, the owner must account for prior delivery and any conflicting live
 launch using native evidence. Missing sessions or terminals alone are not enough.
-If delivery is uncertain, stop. This fixture does not validate live Orca, Prime
-Agent startup, or exact retirement of a failed allocation.
+If delivery is uncertain, stop. These fixtures do not validate live Orca or Prime
+Agent startup.
+
+## Container validation limits
+
+The native cross-worktree REPL test failed on both baseline `44c164129b2ff20ce223ced778b523d883fdb127`
+and the retirement candidate. Both runs used `SOURCE_LOADER_IMAGE=sha256:ccb680ca283850165e604b6913b4800bf6db5e814aeb458b48cf9168fb34cde0`
+and `uvx --from pytest python -m pytest tests/test_reviewed_plan_source_loader.py -q -m container`
+(the baseline selected only `-k native_observation_entry`). Both failed reading
+`details.delivery.first` at `native_observation_entry.mts:431`; the candidate's
+default loader check passed. This establishes that the failure predates the
+retirement change, not its root cause. `scripts/test-tier1.sh --probe` did not
+start: the worktree had no source-selector `.env`. Use a verified
+`PRIME_AGENT_SOURCE` via the worktree `.env` or `TIER1_ENV_FILE` for the full probe.

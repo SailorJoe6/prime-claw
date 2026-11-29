@@ -2680,7 +2680,6 @@ test("cleanup-only task finalization refuses unsafe identity or terminal evidenc
     ["busy runtime", { busy: true }, /Episode has not completed its work/],
     ["dirty Episode", { dirtyEpisode: true }, /worktree is dirty/],
     ["unpushed Episode", { unpushedEpisode: true }, /upstream branch is no longer exact/],
-    ["inactive ownership", { record: { status: "inactive" } }, /cannot finalize inactive ownership/],
   ]) await t.test(name, async () => {
     const h = cleanupHarness("merged", options); const original = structuredClone(h.record);
     await assert.rejects(finalizeTaskEpisodeCleanup("PRIMECLAW-10.38", h.episodeHead, "merged", h.f.ctx, h.deps), pattern);
@@ -3343,7 +3342,12 @@ test("session binding failure retains uncertain resources and permits owner-requ
   assert.equal(f.events.some(([kind]) => kind === "cleanup"), false);
 });
 
-test("task Episode startup times out after allocating a real worktree and recovers the exact operation", async (t) => {
+test("task Episode startup times out after allocating a real worktree", async (t) => {
+  await t.test("recovers the exact operation", (t) => failedTaskStartupFixture(t, false));
+  await t.test("retires the exact unbound allocation before a fresh startup", (t) => failedTaskStartupFixture(t, true));
+});
+
+async function failedTaskStartupFixture(t, retire) {
   const f = independentStatusFixture(t); if (!f) return;
   const baseRef = f.git(f.root, "rev-parse", "HEAD");
   const foreignPath = join(f.dir, "foreign-episode");
@@ -3361,7 +3365,7 @@ test("task Episode startup times out after allocating a real worktree and recove
       assert.equal(head, baseRef);
       const path = join(f.dir, name), branch = `episode/${name}`;
       f.git(f.root, "worktree", "add", "-qb", branch, path, head);
-      return worktree = { id: `setup-local::${path}`, identity: "wt2:local:failed-start", path, branch,
+      return worktree = { id: `setup-local::${path}`, identity: `wt2:local:${name}`, path, branch,
         head: f.git(path, "rev-parse", "HEAD"), projectSetupId: placement.id };
     },
     async showWorktree(id) { assert.equal(id, worktree.id); return worktree; },
@@ -3443,20 +3447,80 @@ test("task Episode startup times out after allocating a real worktree and recove
 
   // This adapter knows the failed run delivered nothing. In production that
   // judgment belongs to the owner after inspecting native evidence.
-  const recovered = await createTaskEpisode(f.taskId, "owner-selected-recovery", f.ctx, dependencies,
-    { operationId: failed.operationId });
+  const freshOperation = "fresh-fixture-operation";
+  if (retire) {
+    let removeError;
+    let removedWorktrees = 0;
+    const cleanupRunner = { run(command, args, options) {
+      if (command !== "orca") return f.runner.run(command, args, options);
+      assert.equal(args.at(-1), "--json");
+      assert.ok(args.includes(`id:${failed.worktreeId}`));
+      const reply = (result) => ({ status: 0, stdout: JSON.stringify({ ok: true, result }), stderr: "" });
+      if (args[0] === "terminal" && args[1] === "list") return reply({ terminals: native.terminals });
+      assert.equal(args[0], "worktree");
+      if (args[1] === "show") {
+        return worktree ? reply({ worktree: { ...worktree, identity: { key: worktree.identity }, projectHostSetupId: placement.id } })
+          : { status: 1, stdout: JSON.stringify({ ok: false, error: { code: "selector_not_found" } }), stderr: "" };
+      }
+      assert.deepEqual(args, ["worktree", "rm", "--worktree", `id:${failed.worktreeId}`, "--force", "--json"]);
+      if (removeError) return { status: 1, stdout: JSON.stringify({ ok: false, error: { code: "fixture_failure", message: removeError } }), stderr: "" };
+      f.git(f.root, "worktree", "remove", "--", worktree.path);
+      worktree = undefined;
+      removedWorktrees++;
+      return reply({});
+    } };
+    const cleanup = new CliTaskEpisodeCleanupAdapter(f.root, baseRef, { sessions: publisher, runner: cleanupRunner });
+    const finalize = () => finalizeTaskEpisodeCleanup(f.taskId, baseRef, "abandoned", f.ctx, {
+      cleanup, taskRunner: f.runner,
+    });
+    worktree.identity = "wt2:local:wrong-cleanup-target";
+    await assert.rejects(finalize(), /foreign Orca worktree identity/);
+    worktree.identity = originalIdentity;
+    native.sessions.push({ sessionId: "unbound-saved-session", cwd: failed.worktree });
+    await assert.rejects(finalize(), /unbound Prime Agent session/);
+    native.sessions.pop();
+    native.terminals.push({ handle: "unbound-terminal", worktreeId: failed.worktreeId });
+    await assert.rejects(finalize(), /foreign Orca terminal/);
+    native.terminals.pop();
+    assert.equal(removedWorktrees, 0);
+    assert.deepEqual(f.diskRecord(), failed);
+
+    // Account for the failed run and retire its exact disabled automation via
+    // the simulated native surface. Finalization is not a launch/retry action.
+    assert.deepEqual(native.runs, [failed.launchRunId]);
+    await orca.removeAutomation(failed.launchAutomationId);
+    removeError = "fixture Orca worktree removal refused";
+    await assert.rejects(finalize(), /fixture Orca worktree removal refused/);
+    assert.deepEqual(f.diskRecord(), failed, "incomplete cleanup must retain the owner slot");
+    assert.equal(removedWorktrees, 0);
+    removeError = undefined;
+    const result = await finalize();
+    assert.equal(result.verified, true);
+    assert.equal(f.diskRecord(), null);
+    assert.equal(removedWorktrees, 1);
+    assert.equal(existsSync(failed.worktree), false);
+    assert.equal(f.git(f.root, "for-each-ref", "--format=%(refname)", `refs/heads/${failed.branch}`), "");
+    assert.equal(f.git(f.root, "worktree", "list", "--porcelain").includes(failed.worktree), false);
+    assert.deepEqual(native.assignments, []);
+    assert.deepEqual(native.sessions, [{ sessionId: "foreign-session", cwd: foreignPath }]);
+  }
+  const recovered = await createTaskEpisode(f.taskId, retire ? "fresh-after-retirement" : "owner-selected-recovery", f.ctx,
+    retire ? { ...dependencies, ownership: undefined, reservationOperationId: freshOperation } : dependencies,
+    retire ? { engine: "orca", projectSetupId: placement.id } : { operationId: failed.operationId });
   const current = f.diskRecord();
   assert.equal(recovered.status, "active");
-  for (const key of ["ownerSessionId", "operationId", "worktreeId", "worktreeIdentity", "worktree", "branch", "head", "baseRef"]) {
-    assert.equal(current[key], failed[key], key);
+  for (const key of ["ownerSessionId", "taskId", "head", "baseRef"]) assert.equal(current[key], failed[key], key);
+  for (const key of ["operationId", "worktreeId", "worktreeIdentity", "worktree", "branch"]) {
+    if (retire) assert.notEqual(current[key], failed[key], key);
+    else assert.equal(current[key], failed[key], key);
   }
-  assert.deepEqual(current.priorLaunches, [{ launchAutomationName: failed.launchAutomationName,
-    launchAutomationId: "failed-launch", launchRunId: "failed-run", uncertaintyReason: failed.uncertaintyReason }]);
+  if (retire) assert.equal(current.operationId, freshOperation);
+  assert.equal(native.launches[0].name, failed.launchAutomationName);
   assert.equal(current.episodeId, "recovered-session");
   assert.equal(current.episodeActiveSessionId, "recovered-route");
   assert.equal(current.terminalHandle, "recovered-terminal");
   const rows = readFileSync(current.episodeSessionFile, "utf8").trimEnd().split("\n").map(JSON.parse);
-  assert.deepEqual(rows[0], { type: "session", id: current.episodeId, cwd: failed.worktree });
+  assert.deepEqual(rows[0], { type: "session", id: current.episodeId, cwd: current.worktree });
   assert.equal(rows.length, 2);
   assert.equal(native.assignments.length, 1);
   assert.equal(rows[1].message.content, native.assignments[0]);
@@ -3464,11 +3528,13 @@ test("task Episode startup times out after allocating a real worktree and recove
   assert.equal(native.launches.length, 2);
   assert.notEqual(native.launches[1].name, native.launches[0].name);
   assert.deepEqual(native.runs, ["failed-run", "recovery-run"]);
-  assert.deepEqual(native.removed, ["recovery-launch"]);
-  assert.equal(f.git(failed.worktree, "rev-parse", "HEAD"), baseRef);
-  assert.equal(f.git(failed.worktree, "branch", "--show-current"), failed.branch);
-  const replay = await createTaskEpisode(f.taskId, "active-reobservation", f.ctx, dependencies,
-    { operationId: failed.operationId, sessionId: current.episodeId });
+  assert.deepEqual(native.removed, retire ? ["failed-launch", "recovery-launch"] : ["recovery-launch"]);
+  assert.equal(f.git(current.worktree, "rev-parse", "HEAD"), baseRef);
+  assert.equal(f.git(current.worktree, "branch", "--show-current"), current.branch);
+  assert.equal(f.view().status, "In Progress");
+  const replay = await createTaskEpisode(f.taskId, "active-reobservation", f.ctx,
+    retire ? { ...dependencies, ownership: undefined } : dependencies,
+    { operationId: current.operationId, sessionId: current.episodeId });
   assert.equal(replay.reused, true);
   assert.equal(native.assignments.length, 1);
   assert.equal(native.launches.length, 2);
@@ -3476,7 +3542,7 @@ test("task Episode startup times out after allocating a real worktree and recove
   assert.deepEqual(registry.owners[foreign.ownerSessionId], foreign);
   assert.equal(f.git(foreignPath, "rev-parse", "HEAD"), baseRef);
   assert.equal(f.git(foreignPath, "branch", "--show-current"), foreign.branch);
-});
+}
 
 test("independent status publication incorporates an authorized selected-ticket edit without whole-store dirt or frozen-head approval", async (t) => {
   const f = independentStatusFixture(t); if (!f) return;

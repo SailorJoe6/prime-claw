@@ -116,6 +116,17 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
   }
 
   private async sessionTree(record: TaskEpisodeOwnershipRecord, sessions: SessionSummary[]): Promise<EpisodeSessionTree | null> {
+    const { episodeId, episodeSessionFile, episodeActiveSessionId } = record;
+    if (!episodeId && !episodeSessionFile && !episodeActiveSessionId) {
+      // With no durable binding, CWD alone cannot authorize session deletion.
+      if (sessions.some((entry) => samePath(entry.cwd, record.worktree!))) {
+        throw new Error("Task Episode cleanup found an unbound Prime Agent session in the owned worktree");
+      }
+      return null;
+    }
+    if (!episodeId || !episodeSessionFile || !episodeActiveSessionId) {
+      throw new Error("Task Episode cleanup host adapter requires every exact core resource identity");
+    }
     const rootRows = sessions.filter((entry) => entry.sessionId === record.episodeId
       && samePath(entry.sessionFile, record.episodeSessionFile!)
       && samePath(entry.cwd, record.worktree!));
@@ -243,8 +254,8 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
   }
 
   async inspect(record: TaskEpisodeOwnershipRecord): Promise<TaskEpisodeCleanupSnapshot> {
-    if (!record.worktree || !record.branch || !record.episodeId || !record.episodeSessionFile
-      || !record.episodeActiveSessionId) {
+    if (!record.worktree || !record.branch || (record.engine === "orca"
+        && (!record.worktreeId || !record.worktreeIdentity || !record.projectSetupId))) {
       throw new Error("Task Episode cleanup host adapter requires every exact core resource identity");
     }
     if (record.branch === effectiveTaskEpisodeIntegrationBranch(record)) {
@@ -282,9 +293,10 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
     const sessions = await this.sessions.list();
     const sessionTree = await this.sessionTree(record, sessions);
     const sessionIdle = sessionTree?.idle ?? true;
-    const upstream = this.configuredUpstream(record.branch, Boolean(branch));
-    this.assertNotIntegrationUpstream(record, upstream);
-    const upstreamHead = this.remoteHead(upstream);
+    const unbound = !record.episodeId && !record.episodeSessionFile && !record.episodeActiveSessionId;
+    const upstream = this.configuredUpstream(record.branch, Boolean(branch), unbound);
+    if (upstream) this.assertNotIntegrationUpstream(record, upstream);
+    const upstreamHead = upstream && this.remoteHead(upstream);
     if (upstreamHead && upstreamHead !== this.expectedHead) {
       throw new Error("Task Episode cleanup found a changed terminal upstream head");
     }
@@ -308,7 +320,7 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
     // Orca owns terminal teardown as part of its exact, verified-clean worktree removal.
     // Keeping the pane out of the Prime runtime stage avoids retiring its durable
     // surface before Orca has proved the PTY stopped.
-    const runtimePresent = Boolean(sessionTree || existsSync(record.episodeSessionFile));
+    const runtimePresent = Boolean(sessionTree || (record.episodeSessionFile && existsSync(record.episodeSessionFile)));
     return {
       ...(runtimePresent ? {
         runtime: { cwd: record.worktree, idle: sessionIdle },
@@ -322,7 +334,7 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
         },
       } : {}),
       ...(branch ? { branch: { name: record.branch, head: branch.head } } : {}),
-      ...(upstreamHead ? { upstream: { remote: upstream.remote, ref: upstream.ref, head: upstreamHead } } : {}),
+      ...(upstream && upstreamHead ? { upstream: { remote: upstream.remote, ref: upstream.ref, head: upstreamHead } } : {}),
     };
   }
 
@@ -413,7 +425,8 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
     if (before.runtime || (before.worktree && (!before.worktree.clean || before.worktree.branch !== record.branch))) {
       throw new Error("Task Episode cleanup upstream removal requires runtime absence and an exact clean worktree if present");
     }
-    const upstream = this.resolvedUpstream!;
+    const upstream = this.resolvedUpstream;
+    if (!upstream) return;
     if (before.upstream) {
       const result = this.runner.run("git", ["push", "--porcelain",
         `--force-with-lease=${upstream.ref}:${this.expectedHead}`, "--", upstream.destination, `:${upstream.ref}`], {
@@ -481,11 +494,14 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
     }
   }
 
-  private configuredUpstream(branch: string, branchPresent: boolean): { remote: string; ref: string; destination: string } {
+  private configuredUpstream(branch: string, branchPresent: boolean, unbound: boolean): { remote: string; ref: string; destination: string } | undefined {
     const remote = this.branchConfig(branch, "remote"), ref = this.branchConfig(branch, "merge");
     if (remote === undefined && ref === undefined && !branchPresent && this.resolvedUpstream?.branch === branch) {
       return this.resolvedUpstream;
     }
+    // Allocation may fail before Git gets any upstream. Never guess a remote
+    // or ref, excuse partial config, or forget one observed in this invocation.
+    if (unbound && remote === undefined && ref === undefined && !this.resolvedUpstream) return undefined;
     if (!remote || !ref) {
       throw new Error("Task Episode cleanup cannot prove the exact configured upstream identity; ownership retained");
     }

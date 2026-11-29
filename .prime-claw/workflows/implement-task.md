@@ -571,10 +571,11 @@ to retain persisted placement, or repeat only its exact stable host. It is NOT
 fresh admission; do not run implement-task readiness, reserve again, republish
 In Progress or create another worktree. Before invoking, account for any conflicting live launch; a run ID is neither a
 veto nor proof that a new launch is safe. Exact session and terminal collisions
-still refuse. A new attempt records prior launch IDs and uncertainty as evidence
-and uses a separate disabled automation. It does not run, remove or certify the
-old automation. A native failure can still follow successful effects; inspect
-rather than retry.
+still refuse. Before requesting a new attempt, retain the old launch IDs, native
+results, and unresolved facts in existing task notes if needed for review. The
+new attempt uses a separate disabled automation. It does not run, remove or
+certify the old automation. A native failure can still follow successful effects;
+inspect rather than retry.
 
 If the original assignment already reached an exact existing session, inspect
 its complete native messages/state/actions first, then supply that immutable
@@ -598,6 +599,11 @@ allocation or assignment delivery; failure is not proof that none happened.
 Inspect the exact current provider task, native history/command results,
 ownership entry, code base, worktree/branch, session and assignment-delivery
 facts before choosing a disposition. Preserve the same operation and resources.
+When the operator authorizes retirement of the exact unbound allocation, follow
+`prime-claw-oversee-episode` for cleanup. Account for any live launch and preserve
+needed native evidence before retiring a launcher or worktree. Verified cleanup
+is separate from any later decision to start fresh; never retry automatically.
+
 The owning Conversation applies the existing lifecycle guidance: if actual
 facts prove no owned resources or delivery exist, decide whether returning the
 selected task to In Planning is appropriate; if partial resources, uncertain

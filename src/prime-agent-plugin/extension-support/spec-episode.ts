@@ -2479,24 +2479,11 @@ async function startTaskEpisodeInOrcaWorktree(
       executePrompt += providerTaskObservationBlock(preparedWorkspace.providerTaskObservation);
     }
     const before = priorSessions ?? new Set((await publisher.list()).map((session) => session.sessionId).filter((value): value is string => Boolean(value)));
-    const { launchAutomationName: previousName, launchAutomationId, launchRunId, uncertaintyReason } = record;
-    const priorLaunch = previousName || launchAutomationId || launchRunId
-      ? {
-        ...(previousName ? { launchAutomationName: previousName } : {}),
-        ...(launchAutomationId ? { launchAutomationId } : {}),
-        ...(launchRunId ? { launchRunId } : {}),
-        ...(uncertaintyReason ? { uncertaintyReason } : {}),
-      }
-      : undefined;
-    // A fresh native attempt must not overwrite evidence from the failed one.
-    // Keep distinct names even if the old disabled automation still exists.
-    const launchAutomationName = `prime-claw-launch-${record.operationId}${priorLaunch ? `-${randomUUID()}` : ""}`;
-    record = updated(record, {
-      launchAutomationName,
-      launchAutomationId: undefined,
-      launchRunId: undefined,
-      ...(priorLaunch ? { priorLaunches: [...(record.priorLaunches ?? []), priorLaunch] } : {}),
-    });
+    // Keep the previous disabled automation in native history. The owner
+    // records its IDs and delivery evidence before invoking another launch.
+    const previousLaunch = record.launchAutomationName || record.launchAutomationId || record.launchRunId;
+    const launchAutomationName = `prime-claw-launch-${record.operationId}${previousLaunch ? `-${randomUUID()}` : ""}`;
+    record = updated(record, { launchAutomationName, launchAutomationId: undefined, launchRunId: undefined });
     store.write(repo, record);
     taskIntegrationBranch(git, repo, effectiveTaskEpisodeIntegrationBranch(record));
     const automationId = await orca.createLaunchAutomation({
@@ -3116,9 +3103,6 @@ export async function finalizeTaskEpisodeCleanup(
   if (!record) throw new Error(`No durable task-native Episode ownership exists for ${taskId}`);
   exactOwnedTaskCleanupRecord(record, taskId, ctx.sessionManager.getSessionId());
   taskIntegrationBranch(git, projectRoot, effectiveTaskEpisodeIntegrationBranch(record));
-  if (record.status !== "active") {
-    throw new Error(`Task Episode cleanup cannot finalize ${record.status} ownership`);
-  }
   const inspect = async (): Promise<TaskEpisodeCleanupSnapshot> => {
     taskIntegrationBranch(git, projectRoot, effectiveTaskEpisodeIntegrationBranch(record));
     const snapshot = await dependencies.cleanup.inspect(record);

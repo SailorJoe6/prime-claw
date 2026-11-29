@@ -908,8 +908,8 @@ export function createReviewedPlanExtension(dependencies?: ReviewedPlanDependenc
     pi.registerTool({
       name: "finalize_task_episode",
       label: "Clean up task Episode resources",
-      description: "Remove the exact bound task Episode resources and owner entry.",
-      promptSnippet: "Remove bound task Episode resources",
+      description: "Remove the exact owned task Episode resources and owner entry, including an unbound failed allocation when authorized.",
+      promptSnippet: "Remove exact owned task Episode resources",
       promptGuidelines: [],
       executionMode: "sequential",
       parameters: {

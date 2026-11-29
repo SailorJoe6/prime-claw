@@ -43,16 +43,7 @@ export interface LegacyEpisodeOwnershipRecord extends EpisodeOwnershipBase {
   bundleDigest: string;
 }
 
-interface TaskLaunchEvidence {
-  launchAutomationName?: string;
-  launchAutomationId?: string;
-  launchRunId?: string;
-  uncertaintyReason?: string;
-}
-
 interface TaskEpisodeOwnershipBase extends EpisodeOwnershipBase {
-  /** Prior launch facts only; never used to infer delivery or eligibility. */
-  priorLaunches?: TaskLaunchEvidence[];
   version: 2;
   /** Canonical provider-native task ID. */
   taskId: string;
@@ -128,7 +119,7 @@ const COMMON_RECORD_FIELDS = new Set<string>([
 ]);
 const LEGACY_RECORD_FIELDS = new Set<string>([...COMMON_RECORD_FIELDS, "sourceLocation", "slug", "bundleDigest"]);
 const BACKLOG_TASK_RECORD_FIELDS = new Set<string>([
-  ...COMMON_RECORD_FIELDS, "provider", "taskId", "integrationBranch", "taskPath", "providerRevision", "taskEvidence", "cleanupHead", "priorLaunches",
+  ...COMMON_RECORD_FIELDS, "provider", "taskId", "integrationBranch", "taskPath", "providerRevision", "taskEvidence", "cleanupHead",
 ]);
 const BEADS_TASK_RECORD_FIELDS = new Set<string>([
   ...COMMON_RECORD_FIELDS, "provider", "taskId", "integrationBranch", "providerRevision", "taskEvidence", "cleanupHead",
@@ -258,12 +249,7 @@ export function parseEpisodeOwnership(value: unknown, path = "episode ownership"
       && hasOnlyFields(item, LEGACY_RECORD_FIELDS);
     if (!legacy) throw new Error(`Episode ownership has an unsupported shape: ${path}`);
   } else {
-    const launchEvidenceFields = new Set(["launchAutomationName", "launchAutomationId", "launchRunId", "uncertaintyReason"]);
-    const validPriorLaunches = item.priorLaunches === undefined || (Array.isArray(item.priorLaunches)
-      && item.priorLaunches.every((entry) => entry && typeof entry === "object" && !Array.isArray(entry)
-        && Object.keys(entry).length > 0 && hasOnlyFields(entry, launchEvidenceFields)
-        && Object.values(entry).every((field) => typeof field === "string" && field.length > 0)));
-    const commonTask = validPriorLaunches && canonicalTaskId(item.taskId)
+    const commonTask = canonicalTaskId(item.taskId)
       && (item.integrationBranch === undefined || exactIntegrationBranch(item.integrationBranch))
       && GIT_OID.test(String(item.baseRef))
       && (item.cleanupHead === undefined || GIT_OID.test(String(item.cleanupHead)));
@@ -637,11 +623,11 @@ export function withCurrentTaskProviderOwnershipSwitch<T>(
 /** Remove only an unchanged active task-native entry after its resources are absent. */
 export function removeTaskEpisodeOwnership(projectRoot: string, expected: TaskEpisodeOwnershipRecord): void {
   parseEpisodeOwnership(expected);
-  if (expected.version !== 2 || expected.status !== "active") {
-    throw new Error("Task Episode ownership removal requires an exact active version-2 record");
+  if (expected.version !== 2) {
+    throw new Error("Task Episode ownership removal requires an exact version-2 record");
   }
   mutateEpisodeOwnership(projectRoot, expected.ownerSessionId, (current) => {
-    if (!current || current.version !== 2 || current.status !== "active" || !isDeepStrictEqual(current, expected)) {
+    if (!current || current.version !== 2 || !isDeepStrictEqual(current, expected)) {
       throw new Error("Task Episode ownership changed or is missing before removal");
     }
     return null;
