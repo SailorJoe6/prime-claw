@@ -41,6 +41,16 @@ launch using native evidence. Missing sessions or terminals alone are not enough
 If delivery is uncertain, stop. These fixtures do not validate live Orca or Prime
 Agent startup.
 
+## Exact continuation dispatch
+
+The disposable recovery case also binds a real fixture session from an exact
+record labeled `inactive`, then binds again with the `active` label. Both
+requests use the same operation and durable session, without launch or prompt
+replay. The active bind returns native messages; an explicit launch against the
+same bound resources fails on the session/terminal conflict rather than
+silently reusing the Episode. Ordinary active reuse still has separate coverage.
+The label variation is fixture-only, not a live ownership recovery procedure.
+
 ## Container validation limits
 
 The native cross-worktree REPL test failed on both baseline `44c164129b2ff20ce223ced778b523d883fdb127`

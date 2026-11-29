@@ -3343,7 +3343,7 @@ test("session binding failure retains uncertain resources and permits owner-requ
 });
 
 test("task Episode startup times out after allocating a real worktree", async (t) => {
-  await t.test("recovers the exact operation", (t) => failedTaskStartupFixture(t, false));
+  await t.test("recovers the exact operation and observes the active binding without replay", (t) => failedTaskStartupFixture(t, false));
   await t.test("retires the exact unbound allocation before a fresh startup", (t) => failedTaskStartupFixture(t, true));
 });
 
@@ -3397,7 +3397,15 @@ async function failedTaskStartupFixture(t, retire) {
   const publisher = {
     async list() { return native.sessions; },
     async createFresh() { assert.fail("Orca, not the publisher, is responsible for initial launch"); },
-    async deliverExecute() { assert.fail("no durable session is available for assignment"); },
+    async deliverExecute() { assert.fail("binding must not send another assignment"); },
+    async getState(route) {
+      assert.equal(route, "recovered-route");
+      return native.sessions.find((session) => session.activeSessionId === route);
+    },
+    async getMessages(route) {
+      assert.equal(route, "recovered-route");
+      return [{ role: "user", content: native.assignments[0] }];
+    },
     async reopen() { assert.fail("there is no matching session to reopen"); },
     close() {},
   };
@@ -3532,10 +3540,23 @@ async function failedTaskStartupFixture(t, retire) {
   assert.equal(f.git(current.worktree, "rev-parse", "HEAD"), baseRef);
   assert.equal(f.git(current.worktree, "branch", "--show-current"), current.branch);
   assert.equal(f.view().status, "In Progress");
-  const replay = await createTaskEpisode(f.taskId, "active-reobservation", f.ctx,
+  const observeBinding = () => createTaskEpisode(f.taskId, "observe-binding", f.ctx,
     retire ? { ...dependencies, ownership: undefined } : dependencies,
     { operationId: current.operationId, sessionId: current.episodeId });
+  if (!retire) {
+    // Change only the label of a real, fully bound fixture record. This is not
+    // a suggested recovery step; it proves dispatch depends on the requested action.
+    const inactive = { ...current, status: "inactive" };
+    f.ownership.write(f.root, inactive);
+    assert.deepEqual(f.diskRecord(), inactive);
+    assert.equal((await observeBinding()).status, "active");
+  }
+  const replay = await observeBinding();
   assert.equal(replay.reused, true);
+  assert.deepEqual(replay.sessionObservation.messages, [{ role: "user", content: native.assignments[0] }]);
+  await assert.rejects(createTaskEpisode(f.taskId, "launch-with-bound-session", f.ctx,
+    retire ? { ...dependencies, ownership: undefined } : dependencies,
+    { operationId: current.operationId }), /collides with session or terminal resources/);
   assert.equal(native.assignments.length, 1);
   assert.equal(native.launches.length, 2);
   const registry = JSON.parse(readFileSync(join(f.root, ".prime-claw", "ownership.json"), "utf8"));
@@ -3981,7 +4002,7 @@ test("registered existing-operation continuation proves oversized legacy Backlog
   assert.doesNotMatch(prompt, /legacy snapshot marker|Large valid task content/);
   f.calls.length = 0;
   const replay = await f.tools.get("create_task_episode").execute("same-binding", {
-    taskId: f.original.taskId, operationId: f.original.operationId,
+    taskId: f.original.taskId, operationId: f.original.operationId, sessionId: f.session.sessionId,
   }, undefined, undefined, f.ctx);
   assert.equal(replay.details.reused, true);
   assert.equal(f.calls.some(([name]) => ["auto-create", "auto-run", "execute", "fresh", "orca-create", "local-create"].includes(name)), false);

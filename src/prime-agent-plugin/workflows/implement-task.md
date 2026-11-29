@@ -584,9 +584,12 @@ Orca Prime Agent session and returns its raw message/state observations without
 sending ANY prompt, automation run or second initial assignment. Judge the
 returned facts; binding alone does not prove implementation started or finished.
 An unavailable/inactive routing identity or ambiguous session/terminal binding
-needs factual recovery, not an inferred replacement launch. On success continue normal ownership
-oversight; an already active replay sends no assignment. No merge, activation,
-abandonment or destructive cleanup authority is added.
+needs factual recovery, not an inferred replacement launch. An exact operation
+request selects launch or bind from its arguments, not the stored lifecycle
+label. Ordinary active reuse is separate. If an existing session or terminal
+conflicts with a launch request, inspect it; do not retry or switch actions
+implicitly. No merge, activation, abandonment or destructive cleanup authority
+is added.
 
 ## Decide failure disposition from current facts
 

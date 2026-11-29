@@ -2584,7 +2584,8 @@ export async function allocateReservedTaskEpisode(
       throw new Error("Task-native Episode allocation must address the canonical primary checkout");
     }
     taskIntegrationBranch(git, repo, effectiveTaskEpisodeIntegrationBranch(existing));
-    if (existing.status === "active") {
+    // An explicit existing-operation request selects launch or bind, not ordinary reuse.
+    if (!continuation && existing.status === "active") {
       validateWorktreeRecord(existing, git, filesystem, repo);
       if (existing.engine === "orca") {
         const current = await orca.showWorktree(existing.worktreeId!, existing.routingEnvironmentId);
@@ -2603,8 +2604,7 @@ export async function allocateReservedTaskEpisode(
     if (continuation) {
       if (!isPublishedBacklogTaskEpisodeOwnership(existing) || existing.engine !== "orca"
           || !existing.worktreeId || !existing.worktreeIdentity || !existing.worktree
-          || !existing.branch || !existing.head || !existing.projectSetupId
-          || !["provisioning", "uncertain"].includes(existing.status)) {
+          || !existing.branch || !existing.head || !existing.projectSetupId) {
         throw new Error("Existing-operation continuation requires the allocated independent Backlog Orca worktree");
       }
       validateWorktreeBinding(existing, git, filesystem, repo);
