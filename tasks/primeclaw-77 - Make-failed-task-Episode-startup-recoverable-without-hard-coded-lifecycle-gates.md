@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T19:28:00Z'
+updated_date: '2026-11-29T19:31:00Z'
 labels: []
 dependencies: []
 references:
@@ -21,6 +21,7 @@ modified_files:
   - src/prime-agent-plugin/workflows/implement-task.md
   - src/prime-agent-plugin/extensions/reviewed-plan.ts
   - src/prime-agent-plugin/extension-support/task-episode-cleanup.ts
+  - src/prime-agent-plugin/skills/prime-claw-oversee-episode/SKILL.md
 priority: p1
 type: bug
 ordinal: 161000
