@@ -3,13 +3,15 @@ id: PRIMECLAW-77
 title: >-
   Make failed task Episode startup recoverable without hard-coded lifecycle
   gates
-status: In Design
+status: In Planning
 assignee: []
 created_date: '2026-11-29 18:59'
+updated_date: '2026-11-29 19:06'
 labels: []
 dependencies: []
 references:
   - REQUIREMENTS.md
+  - src/prime-agent-plugin/extension-support/spec-episode.ts
 priority: p1
 type: bug
 ordinal: 161000
@@ -31,3 +33,12 @@ Scope: Prime Claw task-native Episode recovery only. No Prime Agent source chang
 - [ ] #2 Editable workflows guide the owner to choose cleanup, retry, resume, or preserve evidence. Exact owner/resource targeting and native failures remain enforced by the operation mechanics; no duplicate initial assignment, automatic retry, or ownership-file hand editing is required.
 - [ ] #3 In a disposable test, exercise a real startup failure after worktree allocation and before a durable session exists. Then demonstrate either recovery to a working Episode or authorized cleanup that clears the exact owner slot followed by a successful fresh startup. Verify the resulting resource identities, session and assignment behavior, and that unrelated resources are untouched. Do not use live PAPI-29 for the test.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Start with a disposable Docker regression using the exact-operation launch path, real Git/worktree allocation and an isolated launch failure before a durable session exists. Exercise the actual launch/bind failure path, not a prewritten ownership record alone. Capture the owner, operation, worktree ID/path, branch/HEAD, retained launch/run identity, native failure, and saved/live session and assignment observations. Include a separate untouched owner/resource as a control. Match the PAPI-29 failure boundary without using the live Episode.
+2. Reuse the existing task-native launch, bind and cleanup operations in the Prime Claw plugin. Remove policy vetoes triggered only by historical launch IDs or lifecycle labels. Keep exact owner/task/operation targeting, Git and Orca identity checks, real conflicting resources, and native failures. Bind only an actual matching durable session, without sending an assignment. Let authorized retirement work for the exact failed allocation even when no durable session was created; remove only verified owned resources and clear only that owner slot after verified cleanup. Keep incomplete cleanup and uncertain delivery visible. Do not fabricate a session or relabel ownership to make a command pass.
+3. Update the editable task-native workflow and affected tool guidance: the owner inspects saved/live sessions, messages and pending actions, and exact Orca worktree, terminal, automation and run facts. The owner decides whether to resume or bind without replay, explicitly retry when evidence rules out prior delivery, retire with operator authority, or preserve evidence when facts are unresolved. Keep launch history as evidence, not a veto. No automatic retry, replacement gate, extra recovery state, ownership-file hand edits, or Prime Agent changes.
+4. In the disposable regression prove same-operation recovery with unchanged branch/worktree and exactly one initial assignment, or authorized exact retirement followed by a successful fresh operation with one durable worktree-rooted session and one initial assignment. Verify no replay on bind-only, no action on a foreign or changed target, and no changes to unrelated owner entries/resources. Run the focused Episode regressions and required Docker tier-1 probe; report exact before/after identities and observed outcomes.
+<!-- SECTION:PLAN:END -->
