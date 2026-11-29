@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T19:14:00Z'
+updated_date: '2026-11-29T19:16:00Z'
 labels: []
 dependencies: []
 references:
@@ -50,4 +50,6 @@ Scope: Prime Claw task-native Episode recovery only. No Prime Agent source chang
 
 <!-- SECTION:NOTES:BEGIN -->
 Execution slice 1: establish the failed startup boundary in a disposable Docker test. Exercise the real allocation and launch/bind code with a fixture launch that fails before a durable session exists. Capture exact worktree, launch and session facts and confirm the unrelated owner is untouched. Recovery behavior remains for the next slice.
+
+Slice 1 published in 44c164129b2ff20ce223ced778b523d883fdb127: added the real Git/Backlog allocation and binding-timeout test using a simulated Orca launch with no attached terminal or matching session. The exact owner record retains automation/run and worktree IDs, branch and HEAD; bind-only rejects a missing session without replay. Unrelated owner/branch/HEAD are unchanged. All five focused cases passed in the offline Tier-1 Docker image. Broader Episode suite still running at the reporting boundary. No production recovery change or live PAPI-29 action. Next: implement owner-selected recovery and extend this fixture through successful recovery; no acceptance criteria checked yet.
 <!-- SECTION:NOTES:END -->
