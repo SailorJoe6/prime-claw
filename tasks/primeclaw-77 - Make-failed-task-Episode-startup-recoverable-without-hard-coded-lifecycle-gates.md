@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T19:25:00Z'
+updated_date: '2026-11-29T19:28:00Z'
 labels: []
 dependencies: []
 references:
@@ -63,4 +63,6 @@ Broader suite completed after the initial focused result: full spec_episode_exte
 Slice 2: use the exact existing-operation launch, only after the owning Conversation establishes no prior delivery or conflicting live launch from native evidence. Preserve failed launch evidence before writing a new attempt. Extend the real Git/Backlog fixture through one controlled successful assignment without changing the operation or worktree. Retirement is not part of this slice.
 
 Slice 2 published as a824b1d5020e1be327cbc12d2f813f09f58a6978. Explicit owner-selected existing-operation launch now treats persisted launch IDs as evidence, not a launch veto. It preserves failed IDs and uncertainty in priorLaunches, retains exact identity and native session/terminal conflict checks, and does not retry automatically. The disposable Git/Backlog test with simulated Orca recovers the same operation/worktree/branch/HEAD, binds a durable fixture session with one initial execute assignment, declines wrong operation and changed worktree identity, and leaves unrelated resources unchanged. Focused Docker: 5 passed. Full Episode Docker suite: 344 passed, 0 failed, 0 skipped. Isolated source-loader Docker checks (uvx --from pytest python -m pytest tests/test_reviewed_plan_source_loader.py -q -m container): default loader passed; native cross-worktree REPL failed at native_observation_entry.mts:431 because handoff details.delivery was absent. Not attributed; no baseline comparison. scripts/test-tier1.sh --probe could not start without the source selector .env. Exact retirement and live Orca are unverified. No live PAPI-29 action, activation or Prime Agent source change. Unblock review by determining whether the native REPL failure reproduces on the pre-slice baseline and obtaining a verified Tier-1 source selector for the full probe.
+
+Slice 3: prove authorized retirement of the exact unbound allocation with real Git/Backlog, then a separate fresh startup with one initial assignment. Keep native worktree, terminal and session collision checks; use Orca history plus existing task notes instead of duplicating launch history in ownership. Compare the same cross-worktree check offline using a pinned identical source image.
 <!-- SECTION:NOTES:END -->
