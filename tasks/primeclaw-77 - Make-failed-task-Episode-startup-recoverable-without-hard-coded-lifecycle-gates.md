@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-11-29 18:59
-updated_date: '2026-11-29T20:00:00Z'
+updated_date: '2026-11-30T15:07:00Z'
 labels: []
 dependencies: []
 references:
@@ -82,10 +82,12 @@ Slice 5 published as 93a3359f4de50132ffb8b37d1a2b38ff447d7c5c. Editable oversigh
 Slice 6 owner review: preserve the bound Orca primary and owned terminal set on exact session rebind, prove foreign shell cleanup refusal, report launch binding without inferring assignment admission, and run isolated native explicit-session zero-send rebind and Docker checks. Keep cleanup-only semantics and internal active reuse unchanged.
 
 Slice 6 published as 40d1a7cc4eba262f086238584e12a224f5901b52. Exact session rebind requires the originally bound Orca primary and preserves the owned handles; a first bind claims only its verified primary. Disposable Git/Backlog tests with simulated Orca rejected a substitute primary, preserved owned handles, left an unrelated shell outside ownership, and proved that shell still blocks finalization. Public Orca launch now reports observed run and session/terminal binding without claiming initial assignment admission. Editable guidance distinguishes public admission from unchanged internal active reuse. Cleanup-only evidence is unchanged. Offline Docker Episode suite: 346 passed, no failures or skips. Source-mode Tier-1 probe 20261129T195759Z-92634-ffad2521 passed with network absence and teardown verified (repository content SHA-256 4c33afbd7029619fc572016e0f594f099c5b69a0f454e316e7c022e3b03e544d). Explicit sessionId replaces launch syntax in test_native_same_operation_creation_recovery_and_session_binding. Dedicated Docker run 20261129T195802Z-92593-2afd6d0a failed before reading fixture proof: probe teardown found a remaining launch wrapper process after reporting the isolated daemon stopped; native zero-send proof remains unverified. Reproduce with the verified source TIER1_ENV_FILE and uvx --with pyyaml --from pytest python -m pytest tests/test_reviewed_plan_extension.py::test_native_same_operation_creation_recovery_and_session_binding -q -m container. The separate baseline-matched cross-worktree REPL failure was not rerun. No live PAPI-29 access or mutation, merge, activation, restart or Prime Agent source changes.
+
+Fixture-only follow-up published at 8f76a6136bd18cb191cc0f752483ff8e7c7ff837; production files are byte-identical to 40d1a7cc4eba262f086238584e12a224f5901b52. Source-mode disposable Docker run 20261130T150037Z-86318-df9da828 passed with real Orca and the Prime Agent daemon. It observed one initial assignment and one durable user message. Explicit session rebind preserved the original bindings and performed no send or publication. Teardown closed the exact fixture launch tab, confirmed its wrapper exited, returned zero, and verified the container was absent. The exact applied fixture patch SHA-256 was d35df5d2410e920c2b6249cb0692183f93c890fa843635098d1d4b77e5704954; the pre-note worktree matched the run manifest and the published fixture blob is 5fd50c5aa15017a910d6eac3ad7e7d25edbb5c16. The diagnostic was not rerun. The separate baseline-matched cross-worktree source-loader failure at native_observation_entry.mts:431 (details.delivery.first) remains unresolved. No live PAPI-29 access or validation.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Owner-review candidate preserves exact Orca terminal ownership and reports observed binding without inferring assignment admission. Disposable regression and all 346 Episode checks pass; source-mode Tier-1 probe passes. Dedicated native rebind test failed during probe teardown before proof was read. Earlier unrelated cross-worktree REPL failure remains unresolved. Candidate for review only.
+Published candidate preserves exact Orca terminal ownership and reports observed binding without inferring assignment admission. All 346 Episode checks and the source-mode Tier-1 probe passed on the production checkpoint. The fixture-only successor preserves the exact tested bytes from the passing disposable native run: one initial assignment, zero-send explicit rebind, and clean teardown. The separate baseline-matched cross-worktree source-loader failure remains unresolved. Candidate for owner review only.
 <!-- SECTION:FINAL_SUMMARY:END -->
