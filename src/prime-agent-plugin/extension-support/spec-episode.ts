@@ -2463,7 +2463,7 @@ async function startTaskEpisodeInOrcaWorktree(
   record: TaskEpisodeOwnershipRecord, worktree: OrcaWorktree, repo: string,
   dependencies: TaskEpisodeAllocationDependencies, store: EpisodeOwnershipStore,
   publisher: SessionPublisher, orca: OrcaAdapter, beadsTaskMutation?: PublishedBeadsTaskMutation,
-  priorSessions?: Set<string>,
+  priorSessions?: Set<string>, preexistingUnownedHandles?: Set<string>,
 ): Promise<TaskEpisodeResult> {
   try {
     const git = dependencies.git ?? new CliGitAdapter();
@@ -2507,6 +2507,9 @@ async function startTaskEpisodeInOrcaWorktree(
       wait: dependencies?.wait ?? ((ms) => new Promise((resolveWait) => setTimeout(resolveWait, ms))),
       attempts: dependencies?.bindingAttempts ?? 240,
     });
+    if (preexistingUnownedHandles?.has(binding.terminal.handle)) {
+      throw new EpisodeStateUncertainError("Orca launch bound a pre-existing unowned terminal");
+    }
     if (!binding.published.activeSessionId) throw new EpisodeStateUncertainError("Fresh Episode session has no active routing identity");
     record = updated(record, {
       episodeId: binding.published.sessionId,
@@ -2528,7 +2531,8 @@ async function startTaskEpisodeInOrcaWorktree(
       || (terminal.worktreePath !== undefined && !samePath(terminal.worktreePath, worktree.path)))) {
       throw new EpisodeStateUncertainError("Orca terminal inventory is not bound to the exact task Episode worktree");
     }
-    const terminalHandles = [...new Set(retainedTerminals.map((terminal) => terminal.handle))].sort();
+    const terminalHandles = [...new Set(retainedTerminals.map((terminal) => terminal.handle)
+      .filter((handle) => !preexistingUnownedHandles?.has(handle)))].sort();
     record = updated(record, {
       status: "active",
       terminalHandles,
@@ -2665,8 +2669,12 @@ export async function allocateReservedTaskEpisode(
       }
       // The caller requests only the post-worktree operation after inspecting
       // native delivery facts under editable guidance; no admission is repeated.
+      const ownedHandles = new Set(existing.terminalHandles ?? (existing.terminalHandle ? [existing.terminalHandle] : []));
+      const preexistingUnownedHandles = new Set(terminals.map((terminal) => terminal.handle)
+        .filter((handle) => !ownedHandles.has(handle)));
       return await startTaskEpisodeInOrcaWorktree(existing, worktree, repo, dependencies, store, publisher, orca,
-        undefined, new Set(sessions.map((session) => session.sessionId).filter((id): id is string => Boolean(id))));
+        undefined, new Set(sessions.map((session) => session.sessionId).filter((id): id is string => Boolean(id))),
+        preexistingUnownedHandles);
     }
     if (existing.status !== "provisioning") {
       throw new EpisodeStateUncertainError(`Existing task-native Episode ownership is ${existing.status}; inspect exact resources before continuing. No assignment was replayed.`);

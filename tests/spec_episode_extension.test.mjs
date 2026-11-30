@@ -3558,6 +3558,9 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
       return;
     }
   }
+  const existingShell = { handle: "preexisting-shell", worktreeId: worktree?.id, worktreePath: worktree?.path,
+    visible: true, connected: true, writable: true };
+  if (!retire) native.terminals.push(existingShell);
   const recovered = await createTaskEpisode(f.taskId, retire ? "fresh-after-retirement" : "owner-selected-recovery", f.ctx,
     retire ? { ...dependencies, ownership: undefined, reservationOperationId: freshOperation } : dependencies,
     retire ? { engine: "orca", projectSetupId: placement.id } : { operationId: failed.operationId });
@@ -3591,13 +3594,13 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
     { operationId: current.operationId, sessionId: current.episodeId });
   if (!retire) {
     assert.deepEqual(current.terminalHandles, ["owned-launch-shell", "recovered-terminal"]);
-    const primary = native.terminals[0];
-    native.terminals[0] = { ...primary, handle: "replacement-primary" };
+    const primaryIndex = native.terminals.findIndex((terminal) => terminal.handle === current.terminalHandle);
+    const primary = native.terminals[primaryIndex];
+    native.terminals[primaryIndex] = { ...primary, handle: "replacement-primary" };
     orca.readTerminalScreen = async () => ({ source: "screen", text: "← manage" });
     await assert.rejects(observeBinding(), /originally owned primary Orca terminal/);
     assert.deepEqual(f.diskRecord(), current);
-    native.terminals[0] = primary;
-    native.terminals.push({ handle: "unrelated-shell", worktreeId: worktree.id, worktreePath: worktree.path });
+    native.terminals[primaryIndex] = primary;
     // Change only the label of a real, fully bound fixture record. This is not
     // a suggested recovery step; it proves dispatch depends on the requested action.
     const inactive = { ...current, status: "inactive" };
@@ -3626,7 +3629,7 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
     await assert.rejects(finalizeTaskEpisodeCleanup(f.taskId, baseRef, "abandoned", f.ctx, { cleanup,
       taskRunner: f.runner }), /foreign Orca terminal/);
     assert.deepEqual(f.diskRecord(), beforeCleanup);
-    assert.ok(native.terminals.some((terminal) => terminal.handle === "unrelated-shell"));
+    assert.deepEqual(native.terminals.find((terminal) => terminal.handle === existingShell.handle), existingShell);
   }
   assert.deepEqual(replay.sessionObservation.messages, [{ role: "user", content: native.assignments[0] }]);
   await assert.rejects(createTaskEpisode(f.taskId, "launch-with-bound-session", f.ctx,

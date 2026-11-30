@@ -100,3 +100,12 @@ was absent. The fixture blob matches the tested bytes; production is unchanged.
 The baseline-matched cross-worktree source-loader failure at
 `native_observation_entry.mts:431` (`details.delivery.first`) is separate and
 was not rerun. No live PAPI-29 validation.
+
+## Owner review: relaunch preserves a pre-existing shell
+
+Exact same-operation relaunch excludes handles already attached and unowned
+before launch from the recorded owned set. The disposable Git/Backlog fixture
+attaches an ordinary shell before relaunch and verifies the same operation
+recovers with one assignment. Exact rebind keeps the recovered primary and
+owned handles. Cleanup refuses the foreign shell and leaves it attached. This
+is separate from the earlier native zero-send rebind proof.
