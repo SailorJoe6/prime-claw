@@ -88,3 +88,15 @@ Orca launch reply distinguishes the observed run and session/terminal binding
 from initial assignment admission. Explicit session rebind does not send a
 prompt. The native recovery fixture now requests that action with `sessionId`
 and checks native mutations and the durable user-message count.
+
+## Native fixture teardown follow-up
+
+The disposable source-mode run `20261130T150037Z-86318-df9da828` used real
+Orca and the Prime Agent daemon. It recorded one initial assignment and one
+saved user message. Explicit session rebind preserved the original bindings and
+sent no message or task publication. Teardown closed the exact fixture launch
+tab, waited for its wrapper to exit, returned zero, and verified the container
+was absent. The fixture blob matches the tested bytes; production is unchanged.
+The baseline-matched cross-worktree source-loader failure at
+`native_observation_entry.mts:431` (`details.delivery.first`) is separate and
+was not rerun. No live PAPI-29 validation.

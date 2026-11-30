@@ -437,15 +437,16 @@ pi.registerProvider('native-recovery',{baseUrl:'offline',apiKey:'fixture',api:'n
 pi.on('session_start',async(_event,ctx)=>{
  ctx.sessionManager.flushNow();
  if(process.cwd()!==repo){writeFileSync(base+'/launched.json',JSON.stringify({sessionId:ctx.sessionManager.getSessionId(),sessionFile:ctx.sessionManager.getSessionFile(),cwd:process.cwd()}));return;}
- let publisher,client;
+ let publisher,client,orca,native,initialTerminals,terminalHandle;
+ let discardedLaunchReceipts=0;
  try{
   writeFileSync(base+'/controller-socket',process.env.PRIME_AGENT_INTERNAL_DAEMON_SUPERVISOR_SOCKET);
   client=new DaemonJsonlClient(process.env.PRIME_AGENT_INTERNAL_DAEMON_SUPERVISOR_SOCKET);
   const daemonCommands=[],request=client.request.bind(client);
   client.request=async(...args)=>{daemonCommands.push(args[0].type);return request(...args);};
   publisher=new PrimeSessionPublisher(client,runtimeSessionManagerClass(ctx.sessionManager));
-  const commands=[];let discardedLaunchReceipts=0;
-  const orca=new CliOrcaAdapter(args=>{
+  const commands=[];
+  orca=new CliOrcaAdapter(args=>{
    commands.push(args.slice(0,2));
    if(args[0]==='automations'&&args[1]==='run'){
     assert.equal(discardedLaunchReceipts++,0,'never dispatch the launch again');
@@ -456,7 +457,7 @@ pi.on('session_start',async(_event,ctx)=>{
    }
    return run('/usr/local/bin/orca-ide',args);
   });
-  const native=(...args)=>JSON.parse(run('/usr/local/bin/orca-ide',[...args,'--json']));
+  native=(...args)=>JSON.parse(run('/usr/local/bin/orca-ide',[...args,'--json']));
   const owner=ctx.sessionManager.getSessionId(),operation=randomUUID(),owners=repo+'/.prime-claw/ownership.json';
   const nativeTask=JSON.parse(run('backlog',['task','view','--json','--','RECOVERY-1']));
   const initial={version:2,provider:'backlog',status:'uncertain',engine:'orca',ownerSessionId:owner,operationId:operation,
@@ -477,7 +478,7 @@ pi.on('session_start',async(_event,ctx)=>{
   const unrelatedBefore=unrelated();
   assert.equal((await publisher.list()).filter(s=>s.cwd===wt.path).length,0);
   // Orca creates its normal shell tab with the worktree; it is not an Episode.
-  const initialTerminals=await orca.listTerminals(wt.id);
+  initialTerminals=await orca.listTerminals(wt.id);
   assert.equal(initialTerminals.some(t=>t.agentIdentity==='prime-agent'),false);
   assert.equal(native('automations','list').ok,true);
   assert.equal(existsSync(wt.path+'/.backlog'),false);
@@ -538,6 +539,7 @@ pi.on('session_start',async(_event,ctx)=>{
   const countBeforeBind=commands.length,daemonBeforeBind=daemonCommands.length;
   // Current native evidence now resolves the uncertainty; bind, never launch again.
   const result=await allocateReservedTaskEpisode('RECOVERY-1',ctx,deps,undefined,{operationId:operation,sessionId:observed.sessionId});
+  terminalHandle=result.terminalHandle;
   assert.equal(result.status,'active');assert.equal(result.reused,true);
   assert.equal(result.launchAutomationId,unresolved.launchAutomationId);
   assert.equal(result.launchAutomationName,unresolved.launchAutomationName);
@@ -597,15 +599,43 @@ pi.on('session_start',async(_event,ctx)=>{
    lostNativeLaunchReceipt:true,dispatchStoppedWhileCompletionUnresolved:true,nativeEvidenceResolvedCompletion:true,
    knownLaunchIdentityPreserved:true,retainedDisabledAutomation:true,
    notProven:['canonical execute workflow','LLM policy compliance','daemon prompt-ack loss','permanently unavailable evidence resolution','activation']};
-  native('terminal','close','--terminal',tab.handle);
   writeFileSync(base+'/result.json',JSON.stringify(proof));
  }catch(error){writeFileSync(base+'/result.json',JSON.stringify({error:String(error),stack:error?.stack}));}
- finally{publisher?.close();}
+ finally{
+  try{
+   if(discardedLaunchReceipts){
+    // Only the single new Prime Agent tab on this freshly-created fixture worktree.
+    const before=new Set(initialTerminals.map(t=>t.handle));
+    const owned=(await orca.listTerminals(wt.id)).filter(t=>!before.has(t.handle)&&
+     t.agentIdentity==='prime-agent'&&t.worktreePath===wt.path);
+    assert.equal(owned.length,1,'cannot identify exact fixture launch tab for teardown');
+    const handle=owned[0].handle;
+    if(terminalHandle)assert.equal(handle,terminalHandle);
+    const close=native('terminal','close','--terminal',handle);
+    assert.equal(close.ok,true,JSON.stringify(close));
+    // Closing the PTY is asynchronous. Join the exact fixture shell wrapper
+    // which exec'd the probe script and names this controller socket in argv.
+    const pid=readFileSync(base+'/wrapper-pid','utf8').trim();
+    assert.match(pid,/^[1-9][0-9]*$/);
+    const socket=readFileSync(base+'/controller-socket','utf8');
+    const wrapperPresent=()=>{
+     let argv;
+     try{argv=readFileSync('/proc/'+pid+'/cmdline','utf8').split('\0');}
+     catch(error){if(error.code==='ENOENT'||error.code==='ESRCH')return false;throw error;}
+     return argv.includes('/workspace/scripts/run-prime-agent-probe.sh')&&argv.includes(socket);
+    };
+    for(let attempt=0;attempt<100&&wrapperPresent();attempt++)await new Promise(r=>setTimeout(r,100));
+    assert.equal(wrapperPresent(),false,'fixture launch wrapper still references controller socket');
+    writeFileSync(base+'/teardown.json',JSON.stringify({handle,wrapperPid:pid,wrapperJoined:true}));
+   }
+  }catch(error){writeFileSync(base+'/teardown.json',JSON.stringify({error:String(error),stack:error?.stack}));}
+  finally{publisher?.close();}
+ }
 });}
 ''')
 bin_dir=base/'bin';bin_dir.mkdir()
 wrapped=bin_dir/'prime-agent'
-wrapped.write_text('#!/bin/sh\nprintf used >> '+shlex.quote(str(base/'wrapper-used'))+'\nexec /workspace/scripts/run-prime-agent-probe.sh '+shlex.quote(real_prime)+
+wrapped.write_text('#!/bin/sh\nprintf used >> '+shlex.quote(str(base/'wrapper-used'))+'\nprintf "%s\\n" "$$" > '+shlex.quote(str(base/'wrapper-pid'))+'\nexec /workspace/scripts/run-prime-agent-probe.sh '+shlex.quote(real_prime)+
  ' --daemon-socket "$(cat '+shlex.quote(str(base/'controller-socket'))+')" --offline --no-tools --no-skills --no-prompt-templates --no-context-files --no-extensions -e '+shlex.quote(str(probe))+' --provider native-recovery --model m "$@"\n')
 wrapped.chmod(0o755);env['PATH']=str(bin_dir)+':'+env['PATH']
 for login_file in ['.bashrc','.bash_profile','.profile']:(base/login_file).write_text('export PATH='+shlex.quote(str(bin_dir))+':$PATH\n')
@@ -681,13 +711,20 @@ try:
         (cwd/'unrelated.txt').write_text('preserve staged unrelated bytes\n');command(cwd,'git','add','unrelated.txt')
     (base/'fixture.json').write_text(json.dumps({'repo':str(repo),'origin':str(origin),'offlineOrigin':str(offline_origin),'worktree':created,'setupId':matching[0]['id'],'taskHead':task_head,'baseHead':head,'otherTask':other}))
     origin.rename(offline_origin)
-    result=subprocess.run(['/workspace/scripts/run-prime-agent-probe.sh',real_prime,'--mode','rpc','--offline',
-     '--no-tools','--no-skills','--no-prompt-templates','--no-context-files','--no-extensions','--cwd',str(repo),'-e',str(probe),
-     '--provider','native-recovery','--model','m'],env=env,cwd=repo,text=True,capture_output=True,
-     input=json.dumps({'id':'commands','type':'get_commands'})+'\n',timeout=180)
+    try:
+        result=subprocess.run(['/workspace/scripts/run-prime-agent-probe.sh',real_prime,'--mode','rpc','--offline',
+         '--no-tools','--no-skills','--no-prompt-templates','--no-context-files','--no-extensions','--cwd',str(repo),'-e',str(probe),
+         '--provider','native-recovery','--model','m'],env=env,cwd=repo,text=True,capture_output=True,
+         input=json.dumps({'id':'commands','type':'get_commands'})+'\n',timeout=180)
+    finally:
+        for name in ['result.json','teardown.json']:
+            path=base/name
+            if path.is_file():print('native-diagnostic '+name+' '+path.read_text(),flush=True)
+    print('native-diagnostic wrapper-returncode '+str(result.returncode),flush=True)
     assert result.returncode==0,result.stdout[-4000:]+result.stderr[-4000:]
     assert (base/'result.json').is_file(),result.stdout[-4000:]+result.stderr[-4000:]
     proof=json.loads((base/'result.json').read_text());assert 'error' not in proof,proof
+    teardown=json.loads((base/'teardown.json').read_text());assert teardown.get('wrapperJoined') is True,teardown
     assert (base/'wrapper-used').read_text()=='used'
     print(json.dumps(proof),flush=True)
 finally:
@@ -700,6 +737,8 @@ finally:
         "runuser", "--user", "orca-fixture", "--", "python3", "-c", script,
         timeout=240, workdir=None,
     )
+    (tier1_container.share.parent / "native-diagnostic.stdout.log").write_text(result.stdout)
+    (tier1_container.share.parent / "native-diagnostic.stderr.log").write_text(result.stderr)
     assert result.returncode == 0, result.stdout + result.stderr
     proof = json.loads(result.stdout.strip().splitlines()[-1])
     assert proof["realOrca"] and proof["realDaemon"]
