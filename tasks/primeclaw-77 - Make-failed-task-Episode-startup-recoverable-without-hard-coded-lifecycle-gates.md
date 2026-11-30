@@ -5,8 +5,8 @@ title: >-
   gates
 status: In Progress
 assignee: []
-created_date: '2026-11-29 18:59'
-updated_date: '2026-11-30 15:13'
+created_date: 2026-11-29 18:59
+updated_date: '2026-11-30T15:20:00Z'
 labels: []
 dependencies: []
 references:
@@ -86,10 +86,12 @@ Slice 6 published as 40d1a7cc4eba262f086238584e12a224f5901b52. Exact session reb
 Fixture-only follow-up published at 8f76a6136bd18cb191cc0f752483ff8e7c7ff837; production files are byte-identical to 40d1a7cc4eba262f086238584e12a224f5901b52. Source-mode disposable Docker run 20261130T150037Z-86318-df9da828 passed with real Orca and the Prime Agent daemon. It observed one initial assignment and one durable user message. Explicit session rebind preserved the original bindings and performed no send or publication. Teardown closed the exact fixture launch tab, confirmed its wrapper exited, returned zero, and verified the container was absent. The exact applied fixture patch SHA-256 was d35df5d2410e920c2b6249cb0692183f93c890fa843635098d1d4b77e5704954; the pre-note worktree matched the run manifest and the published fixture blob is 5fd50c5aa15017a910d6eac3ad7e7d25edbb5c16. The diagnostic was not rerun. The separate baseline-matched cross-worktree source-loader failure at native_observation_entry.mts:431 (details.delivery.first) remains unresolved. No live PAPI-29 access or validation.
 
 Owner review withdrew readiness for 974b678560d4e64d2333ff56775542c5f1a9f3d3. Offline Docker, exact candidate plus disposable test-only input: a shell already attached before exact same-operation relaunch was added to terminalHandles; expected it to stay unowned. Revise terminal ownership only and cover cleanup preserving the pre-existing shell. Native zero-send proof stays tied to its earlier tested revision; no live recovery or maintenance.
+
+Relaunch terminal ownership candidate fa2bc6ddf697034e7573452162e6c2d085f572c2, based on 974b678560d4e64d2333ff56775542c5f1a9f3d3. Exact same-operation relaunch excludes handles already attached and unowned before launch. Disposable real Git/Backlog with simulated Orca recovered the same operation, worktree, branch and launch/session binding with one initial assignment; the pre-existing plain shell stayed outside terminalHandles, repeat bind preserved the owned handles without another assignment, and cleanup refused the foreign shell without closing it or changing ownership. Focused offline Docker: 7 passed; full Episode Docker suite: 346 passed, no failures or skips. Source-mode Tier-1 probe 20261130T151752Z-85692-7d37fd70 passed, network absence and teardown verified; repository content SHA-256 51fc6b57f042b6f84f6cf7963e60d2590379717d1c0d5b8e379f42de06313b6f matched the tested worktree. Prior native zero-send proof remains tied to the exact fixture published at 8f76a6136bd18cb191cc0f752483ff8e7c7ff837; it was not rerun and does not validate this revision. The separate baseline-matched cross-worktree source-loader failure at native_observation_entry.mts:431 (details.delivery.first) remains unresolved and was not rerun. No lifecycle change, live PAPI-29 access, merge, activation, restart, or Prime Agent source changes.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Published candidate preserves exact Orca terminal ownership and reports observed binding without inferring assignment admission. All 346 Episode checks and the source-mode Tier-1 probe passed on the production checkpoint. The fixture-only successor preserves the exact tested bytes from the passing disposable native run: one initial assignment, zero-send explicit rebind, and clean teardown. The separate baseline-matched cross-worktree source-loader failure remains unresolved. Candidate for owner review only.
+Owner-review candidate for exact same-operation relaunch keeps pre-existing unowned shells out of terminalHandles. The disposable regression proves the shell remains attached when cleanup refuses it. Focused and full offline Docker tests and source-mode Tier-1 passed. Earlier native zero-send proof and the unresolved baseline-matched cross-worktree loader failure remain separate.
 <!-- SECTION:FINAL_SUMMARY:END -->
