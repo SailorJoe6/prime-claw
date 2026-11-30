@@ -3,10 +3,10 @@ id: PRIMECLAW-77
 title: >-
   Make failed task Episode startup recoverable without hard-coded lifecycle
   gates
-status: In Progress
+status: Ready for Merge
 assignee: []
-created_date: 2026-11-29 18:59
-updated_date: '2026-11-30T15:07:00Z'
+created_date: '2026-11-29 18:59'
+updated_date: '2026-11-30 15:08'
 labels: []
 dependencies: []
 references:
