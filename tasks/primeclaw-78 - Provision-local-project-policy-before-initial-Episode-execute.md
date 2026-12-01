@@ -1,10 +1,10 @@
 ---
 id: PRIMECLAW-78
 title: Provision local project policy before initial Episode execute
-status: In Planning
+status: In Progress
 assignee: []
 created_date: '2026-12-01T07:00:00Z'
-updated_date: '2026-12-01T07:03:00Z'
+updated_date: '2026-12-01T07:08:00Z'
 labels: []
 dependencies: []
 references:
