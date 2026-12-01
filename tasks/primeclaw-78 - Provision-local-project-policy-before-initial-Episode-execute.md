@@ -1,9 +1,10 @@
 ---
 id: PRIMECLAW-78
 title: Provision local project policy before initial Episode execute
-status: In Design
+status: In Planning
 assignee: []
 created_date: '2026-12-01T07:00:00Z'
+updated_date: '2026-12-01T07:03:00Z'
 labels: []
 dependencies: []
 references:
@@ -39,3 +40,13 @@ Use disposable Docker fixtures and supported fake Orca/local-engine interfaces o
 - [ ] #3 Docker regressions exercise actual creation orchestration for both affected Orca and local paths, including customized ignored workflows, assignment ordering, handoff/execute completeness and preservation/exclusion cases; required Tier 1 validation is recorded.
 - [ ] #4 Publish a coherent isolated candidate branch and native task evidence for independent outcome-focused review. Leave primary-main integration, activation/restart/live UAT and terminal disposition for separate operator authority.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Extend the existing task Episode workspace-preparation path with a small inventory-backed public-policy provisioning step. Reuse the project destinations in `loadAssetInventory` rather than maintaining a second list or recursively copying `.prime-claw`. For a missing applicable Episode destination, use its effective source-project file bytes, including local customizations; preserve every existing Episode policy/code file. Do not substitute dirty primary content for tracked Episode files or generic templates for effective local policy. Keep global-only assets, manifests, ownership, locks, provider stores/evidence, credentials and runtime state out of this copy.
+2. Invoke that step in the shared preparation used by actual Orca and local task creation, before reading/dispatching the initial execute assignment. Keep required execute/handoff policy usable; do not turn optional primary-only workflows into new Episode prerequisites. Use existing resource/path checks and ordinary creation errors for unusable required input, without a new state machine, receipt, replay interface, lifecycle gate or handoff fallback. Preserve existing code basis, provider evidence and same-resource recovery/assignment behavior.
+3. Add focused Docker regressions at production task-creation orchestration, using existing fake engine/provider interfaces and disposable Git workspaces. For Orca and local paths, prove customized ignored/untracked workflow bytes exist before first assignment and subsequent handoff can load Episode-local policy; verify existing tracked/customized Episode files remain unchanged and representative private/runtime/provider files are not copied. Cover the shared-provider seam proportionately with existing regressions, not an exhaustive matrix. Run `scripts/test-tier1.sh --probe` after plugin changes and relevant focused tests only through the Docker tier-1 environment; record commands and actual results.
+4. Update `docs/project-initialization.md` (and existing creation documentation only where needed) to explain creation-time public-policy copying, preservation of existing snapshots, and unchanged local Git-exclusion policy. Do not add a manual reconcile/init workaround or change default tracking.
+5. The owning Conversation publishes `In Progress` only through canonical readiness, then delegates implementation to its own isolated Episode. Publish code on that Episode branch and native selected-task updates separately and promptly. Obtain independent read-only outcome-focused review of the exact candidate plus Docker evidence, address accepted in-scope defects, and report a reviewable candidate hold. No primary-main candidate integration, global apply/activation, restart, live UAT, terminal Done or cleanup. Unrelated duplicate70, task69 and all archive files stay unchanged; they are not dependencies.
+<!-- SECTION:PLAN:END -->
