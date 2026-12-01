@@ -1,6 +1,7 @@
 import {
   closeSync,
   constants,
+  copyFileSync,
   existsSync,
   fsyncSync,
   lstatSync,
@@ -404,6 +405,29 @@ export function ensureSafeDirectory(projectRoot: string, path: string, onWarning
     } else {
       mkdirSync(current, { mode: 0o755 });
     }
+  }
+}
+
+/** Fill only Git-omitted public project policy at task Episode creation.
+ * Use effective project bytes, never templates or private initialization state.
+ * Existing Episode files remain its policy snapshot, including on recovery.
+ */
+export function provisionEpisodeProjectPolicy(projectRoot: string, worktree: string): void {
+  for (const asset of loadAssetInventory().assets) {
+    if (asset.scope !== "project" || asset.customization !== "project-customizable") continue;
+    const destination = join(worktree, asset.destination);
+    assertSafePathAncestors(worktree, destination);
+    if (lstatIfPresent(destination)) continue;
+    const source = join(projectRoot, asset.destination);
+    assertSafePathAncestors(projectRoot, source);
+    const sourceStat = lstatIfPresent(source);
+    // Primary-only workflows are optional; do not manufacture template defaults.
+    if (!sourceStat) continue;
+    if (!sourceStat.isFile() || sourceStat.isSymbolicLink()) {
+      throw new Error(`Episode project policy is not a regular file: ${asset.destination}`);
+    }
+    ensureSafeDirectory(worktree, dirname(destination));
+    copyFileSync(source, destination, constants.COPYFILE_EXCL);
   }
 }
 

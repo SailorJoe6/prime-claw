@@ -143,6 +143,25 @@ resolved path when available. There is no later retry while the directory
 exists. Skipped reconciliation and operations that do not create the directory
 do not authorize an exclusion edit.
 
+## Public policy in new task Episodes
+
+Before a new task Episode receives its initial execute assignment, both Orca and
+local creation fill missing public project policy from the effective source
+project files. The existing asset inventory's project-customizable destinations
+are the allowlist, including discoverable skills and internal workflows. This
+carries customized, ignored/untracked `.prime-claw/workflows/` files that Git
+worktree creation alone omits. Existing Episode files always win, including
+tracked codebase policy when the primary copy is dirty. Absent optional source
+files are skipped; no generic template fallback is installed.
+
+This is workspace preparation, not initialization or reconciliation. It copies
+no template manifest, ownership, locks, task store/evidence, credentials, sessions,
+or global-only assets. It changes no code basis, provider or resource binding,
+and leaves the local Git-exclusion policy unchanged. Subsequent handoff and
+execute read the Episode-local policy snapshot, not the primary or global copy.
+Existing-operation startup uses the same missing-file preparation without
+replacing policy already present; active Episode reuse does not refresh policy.
+
 ## Template manifest and reconciliation
 
 Projects may track `.prime-claw/templates.json`. It stores hashes and provenance,

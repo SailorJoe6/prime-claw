@@ -34,6 +34,7 @@ import {
   writeEpisodeOwnership,
 } from "../src/prime-agent-plugin/extension-support/episode-ownership.ts";
 import { reconcileLegacySpecificationInventory } from "../src/prime-agent-plugin/extension-support/legacy-specification-inventory.ts";
+import { canonicalWorkflowPrompt } from "../src/prime-agent-plugin/extension-support/workflow-chain.ts";
 
 import { ProcessCommandRunner } from "../src/prime-agent-plugin/extension-support/project-initialization.ts";
 import { createReviewedPlanExtension } from "../src/prime-agent-plugin/extensions/reviewed-plan.ts";
@@ -541,6 +542,214 @@ function branchLocalCreationFixture(t) {
   assert.match(taskPath, /^backlog\/tasks\/.*\.md$/);
   return { dir, root, planned, taskId, taskPath, description };
 }
+
+// Exercise production reservation, real Git worktree creation, workspace preparation,
+// and initial assignment. Only the native session/Orca transport is disposable.
+for (const engine of ["local", "orca"]) {
+  for (const executeSource of ["ignored", "tracked"]) {
+    test(`task Episode provisions public policy before initial assignment: ${engine}, ${executeSource} execute`, async (t) => {
+      if (!existsSync(BACKLOG)) { t.skip("managed backlog executable unavailable"); return; }
+      const { dir, root, taskId, taskPath } = branchLocalCreationFixture(t);
+      const executePath = ".agents/skills/execute/SKILL.md";
+      const handoffPath = ".prime-claw/workflows/handoff.md";
+      const optionalPath = ".prime-claw/workflows/plan-task.md";
+      const discoverablePath = ".agents/skills/design/SKILL.md";
+      const trackedExecute = readFileSync(join(root, executePath), "utf8");
+      if (executeSource === "ignored") git(root, "rm", "--cached", "--", executePath);
+      git(root, "add", "--", taskPath);
+      git(root, "commit", "-qm", "plan policy provisioning fixture");
+      const excludedPaths = [
+        ".prime-claw/templates.json",
+        ".prime-claw/template-review.json",
+        ".prime-claw/ownership.json",
+        ".prime-claw/reconcile.lock",
+        ".prime-claw/task-evidence/native.json",
+        ".prime-claw/sessions/private.jsonl",
+        ".prime-claw/credentials.json",
+        ".prime-claw/workflows/not-in-inventory.md",
+        ".agents/skills/goals-and-heartbeats/SKILL.md",
+        "skills/goals-and-heartbeats/SKILL.md",
+        "asset-inventory.json",
+        "ROLE_KERNEL.md",
+      ];
+      // This is the documented local-policy setup, not tracked workflow fixtures.
+      const excludeFile = resolve(root, git(root, "rev-parse", "--git-path", "info/exclude"));
+      appendFileSync(excludeFile, "\n/.prime-claw/\n/.agents/skills/design/\n" +
+        excludedPaths.map((path) => `/${path}\n`).join("") +
+        (executeSource === "ignored" ? `/${executePath}\n` : ""));
+      const write = (path, text) => {
+        mkdirSync(join(root, dirname(path)), { recursive: true });
+        writeFileSync(join(root, path), text);
+      };
+      const handoffBytes = readFileSync(join(ROOT, "src/prime-agent-plugin/workflows/handoff.md"), "utf8") +
+        "\nProject-customized handoff ending: preserve this entire local snapshot.\n";
+      const primaryExecute = trackedExecute + "\nPrimary-only custom execute ending.\n";
+      const expectedExecute = executeSource === "tracked" ? trackedExecute : primaryExecute;
+      const optionalBytes = "# Project planning policy\nCustom optional workflow ending.\n";
+      const discoverableBytes = "---\nname: design\n---\nCustom discoverable design policy ending.\n";
+      write(handoffPath, handoffBytes);
+      write(executePath, primaryExecute);
+      write(optionalPath, optionalBytes);
+      write(discoverablePath, discoverableBytes);
+      for (const path of excludedPaths) write(path, `Private or global-only fixture: ${path}\n`);
+      assert.equal(git(root, "check-ignore", "--", handoffPath), handoffPath);
+      assert.equal(git(root, "ls-files", "--", handoffPath), "");
+      if (executeSource === "ignored") {
+        assert.equal(git(root, "check-ignore", "--", executePath), executePath);
+        assert.equal(git(root, "ls-files", "--", executePath), "");
+      } else {
+        assert.equal(git(root, "show", `HEAD:${executePath}`) + "\n", trackedExecute);
+        assert.notEqual(primaryExecute, trackedExecute, "primary must have dirty execute bytes");
+      }
+      const indexBefore = git(root, "diff", "--cached", "--binary");
+      const setup = { id: "policy-local-setup", projectId: "policy-project", hostId: "local", path: root,
+        displayName: "policy fixture", environmentLabel: "local" };
+      const owner = "policy-owner";
+      const ctx = { cwd: root, model: { provider: "test", id: "model" }, sessionManager: {
+        getSessionId: () => owner, getSessionFile: () => join(dir, "owner.jsonl"), getHeader: () => ({ rlmDepth: 0 }),
+      } };
+      let record, worktree, session, assignment;
+      const events = [];
+      const ownership = {
+        read(_root, selectedOwner) { return !selectedOwner || selectedOwner === owner ? record ?? null : null; },
+        write(_root, value) { record = structuredClone(value); },
+      };
+      const assertPrepared = (path) => {
+        assert.equal(readFileSync(join(path, handoffPath), "utf8"), handoffBytes);
+        assert.equal(readFileSync(join(path, executePath), "utf8"), expectedExecute);
+        assert.equal(readFileSync(join(path, optionalPath), "utf8"), optionalBytes);
+        assert.equal(readFileSync(join(path, discoverablePath), "utf8"), discoverableBytes);
+        for (const excluded of excludedPaths) assert.equal(existsSync(join(path, excluded)), false, excluded);
+        for (const absent of ["implement-task", "implement-task-prep", "conversation-after-handoff"]) {
+          assert.equal(existsSync(join(path, ".prime-claw/workflows", `${absent}.md`)), false,
+            "absent optional primary workflows are not Episode prerequisites");
+        }
+        assert.equal(git(path, "rev-parse", "HEAD"), record.baseRef);
+        assert.equal(readFileSync(join(path, "code.txt"), "utf8"), "code baseline\n");
+      };
+      const publishSession = (path) => {
+        session = { sessionId: "policy-episode", activeSessionId: "policy-route",
+          sessionFile: join(dir, "episode.jsonl"), cwd: path };
+        writeFileSync(session.sessionFile, JSON.stringify({ type: "session", id: session.sessionId, cwd: path }) + "\n");
+        return session;
+      };
+      const assertAssignment = (path, prompt) => {
+        assertPrepared(path);
+        assert.ok(prompt.includes(`\n${expectedExecute}\n</skill>`), "initial execute contains the complete Episode policy");
+        assert.ok(prompt.includes(`location="${join(path, executePath)}"`));
+        assert.ok(prompt.includes(`\n${taskId}\n</operator-episode-task>`));
+        if (executeSource === "tracked") assert.ok(!prompt.includes("Primary-only custom execute ending."));
+        assignment = prompt;
+        events.push("assignment");
+      };
+      const publisher = {
+        async createFresh(options) {
+          assert.equal(engine, "local");
+          assertPrepared(options.worktree);
+          events.push("session");
+          const published = publishSession(options.worktree);
+          await options.onAllocated?.(published);
+          return published;
+        },
+        async deliverExecute(route, prompt) {
+          assert.equal(route, "policy-route");
+          assertAssignment(session.cwd, prompt);
+        },
+        async list() { return session ? [session] : []; },
+        close() {},
+      };
+      const orca = {
+        async listReadySetups() { return [setup]; },
+        async createWorktree(options) {
+          assert.equal(engine, "orca");
+          const path = join(dir, options.name);
+          const branch = "episode/orca-policy";
+          git(root, "worktree", "add", "-qb", branch, path, options.baseRef);
+          worktree = { id: "policy-worktree", identity: "policy-worktree-identity", path, branch,
+            head: git(path, "rev-parse", "HEAD"), projectSetupId: setup.id };
+          return worktree;
+        },
+        async createLaunchAutomation(options) {
+          assert.equal(options.worktreeId, worktree.id);
+          assertAssignment(worktree.path, options.prompt);
+          return "policy-automation";
+        },
+        async runAutomation(id) {
+          assert.equal(id, "policy-automation");
+          publishSession(worktree.path);
+          events.push("session");
+          return "policy-run";
+        },
+        async removeAutomation() {},
+        async listTerminals() { return session ? [{ handle: "policy-terminal", connected: true, writable: true,
+          agentIdentity: "prime-agent", worktreeId: worktree.id, worktreePath: worktree.path,
+          tabId: "policy-tab", leafId: "policy-leaf", visible: true }] : []; },
+        async readTerminalScreen() { return { source: "screen", text: "← manage model" }; },
+      };
+      const result = await createTaskEpisode(taskId, "policy-provisioning", ctx, {
+        ownership, publisher, orca, admissionRunner: new FixtureRunner(),
+        reservationOperationId: "policy-operation-1234", bindingAttempts: 1,
+        wait: async () => assert.fail("fixture must bind immediately"),
+      }, { engine, ...(engine === "orca" ? { projectSetupId: setup.id } : {}) });
+      assert.equal(result.status, "active");
+      assert.equal(result.reused, false);
+      assert.equal(result.engine, engine);
+      assert.equal(result.episodeId, "policy-episode");
+      assert.equal(result.baseRef, git(root, "rev-parse", "HEAD"));
+      assert.equal(view(root, taskId).status, "In Progress");
+      assert.deepEqual(events, engine === "local" ? ["session", "assignment"] : ["assignment", "session"]);
+      assert.ok(assignment);
+      assertPrepared(result.worktree);
+      assert.equal(readFileSync(join(root, executePath), "utf8"), primaryExecute);
+      assert.equal(git(root, "diff", "--cached", "--binary"), indexBefore);
+      for (const path of excludedPaths) assert.equal(readFileSync(join(root, path), "utf8"), `Private or global-only fixture: ${path}\n`);
+
+      // Ordinary canonical policy loading remains Episode-local after creation;
+      // neither later primary changes nor missing primary policy can replace it.
+      rmSync(join(root, handoffPath));
+      rmSync(join(root, executePath));
+      for (const [name, path, bytes] of [["handoff", handoffPath, handoffBytes], ["execute", executePath, expectedExecute]]) {
+        const prompt = canonicalWorkflowPrompt(result.worktree, name, {
+          location: { tag: "operator-episode-task", value: taskId }, ownerSessionId: owner,
+        });
+        assert.ok(prompt?.includes(`location="${join(result.worktree, path)}"`));
+        assert.ok(prompt.includes(`\n${bytes}\n</skill>`), `${name} must load the complete Episode snapshot`);
+        assert.equal(canonicalWorkflowPrompt(root, name), null, "primary policy is unavailable at handoff time");
+      }
+    });
+  }
+}
+
+test("task Episode refuses an unusable policy source before allocating a local session", async (t) => {
+  if (!existsSync(BACKLOG)) { t.skip("managed backlog executable unavailable"); return; }
+  const { dir, root, taskId, taskPath } = branchLocalCreationFixture(t);
+  git(root, "add", "--", taskPath);
+  git(root, "commit", "-qm", "plan unusable policy fixture");
+  appendFileSync(resolve(root, git(root, "rev-parse", "--git-path", "info/exclude")), "\n/.prime-claw/\n");
+  mkdirSync(join(root, ".prime-claw/workflows/handoff.md"), { recursive: true });
+  let record;
+  const ownership = {
+    read() { return record ?? null; },
+    write(_root, value) { record = structuredClone(value); },
+  };
+  const ctx = { cwd: root, model: { provider: "test", id: "model" }, sessionManager: {
+    getSessionId: () => "unusable-policy-owner", getSessionFile: () => join(dir, "owner.jsonl"),
+    getHeader: () => ({ rlmDepth: 0 }),
+  } };
+  await assert.rejects(createTaskEpisode(taskId, "unusable-policy", ctx, {
+    ownership, admissionRunner: new FixtureRunner(), reservationOperationId: "unusable-policy-operation",
+    publisher: {
+      async createFresh() { assert.fail("unusable policy must fail before session allocation"); },
+      async deliverExecute() { assert.fail("unusable policy must not receive an assignment"); },
+      close() {},
+    },
+  }, { engine: "local" }), /Episode project policy is not a regular file: \.prime-claw\/workflows\/handoff\.md/);
+  assert.equal(record.status, "uncertain");
+  assert.equal(existsSync(record.worktree), true, "failed preparation retains the allocated worktree");
+  assert.equal(git(record.worktree, "rev-parse", "HEAD"), record.baseRef);
+  assert.equal(record.episodeId, undefined);
+  assert.equal(view(root, taskId).status, "In Progress", "failure does not invent a rollback");
+});
 
 function registerBranchLocalCreate(root, dir, publisher) {
   const owner = "branch-local-owner";

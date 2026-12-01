@@ -57,6 +57,7 @@ import {
 } from "./task-providers.ts";
 import {
   ProcessCommandRunner,
+  provisionEpisodeProjectPolicy,
   resolveNearestProjectRoot,
   type CommandRunner,
 } from "./project-initialization.ts";
@@ -2361,6 +2362,7 @@ async function prepareTaskEpisodeWorkspace(
   store: EpisodeOwnershipStore,
   beadsTaskMutation?: PublishedBeadsTaskMutation,
 ): Promise<{ record: TaskEpisodeOwnershipRecord; providerTaskObservation?: string }> {
+  provisionEpisodeProjectPolicy(repo, record.worktree!);
   if (isBeadsTaskEpisodeOwnership(record)) {
     const runner = dependencies.admissionRunner ?? new ProcessCommandRunner();
     const preparation = (dependencies.beadsTransport ?? prepareBeadsWorkspaceTransport)(record.worktree!, runner);
