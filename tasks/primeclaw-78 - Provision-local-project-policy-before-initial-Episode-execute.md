@@ -1,0 +1,41 @@
+---
+id: PRIMECLAW-78
+title: Provision local project policy before initial Episode execute
+status: In Design
+assignee: []
+created_date: '2026-12-01T07:00:00Z'
+labels: []
+dependencies: []
+references:
+  - src/prime-agent-plugin/extension-support/spec-episode.ts
+  - src/prime-agent-plugin/asset-inventory.json
+documentation:
+  - docs/project-initialization.md
+priority: p1
+type: bug
+ordinal: 162000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+## Outcome
+New task-native Episodes must receive the effective public project policy files they need before their first execute assignment, including when `.prime-claw/workflows` is intentionally local, ignored and untracked. A later ordinary canonical handoff must not fail solely because Git worktree creation omitted those static assets. Preserve project customizations and the Episode-owned policy snapshot rather than reading the primary/global policy at handoff time.
+
+## Scope
+Close the missing public-static-policy provisioning step in the existing Episode creation workflow using the existing project asset inventory. Keep this a small creation/workspace preparation change with proportionate validation. Preserve already-present Episode/codebase policy content, code basis, provider identity, resource bindings and existing recovery/delivery behavior. Do not overwrite tracked Episode assets with dirty primary files or generic templates. Copy only applicable allowlisted public static policy assets, never private `.prime-claw` state, ownership, locks, task clones/evidence, credentials, sessions or global-only assets. Optional primary-only workflows are not new per-Episode functional prerequisites.
+
+## Evidence and boundaries
+Published source `ee03e40308cada5616207692c6b30fbaca78dbb6` still prepares provider task evidence but has no inventory-backed static workflow provisioning before initial execute. Initialization intentionally excludes local `.prime-claw`; Git creation therefore misses untracked policy. This is a source-fix candidate only. Joe authorized planning and conditional implementation when ready in this Conversation's own isolated Episode, with Docker-only candidate validation. No OpenClaw Task10 repair/retry, primary-main candidate merge, global apply/activation, restart, live UAT or terminal cleanup is authorized. Do not change default Git tracking policy, initialize/reconcile an active Episode, add stores/journals/receipts/replay APIs or promise exhaustive crash/history guarantees. The unrelated published PRIMECLAW-70 identity collision and legacy archive layout remain untouched; exact unique task operations are supported without that maintenance.
+
+## Validation
+Use disposable Docker fixtures and supported fake Orca/local-engine interfaces or temporary Git repositories. Prove production creation orchestration, not merely a copy helper: customized ignored/untracked workflow policy is available before the initial assignment; required handoff and execute remain usable; private state is excluded; existing Episode policy/code content is preserved. Cover both materially affected Orca and local creation paths and shared-provider regressions proportionately. No host tests, live OpenClaw/Orca/provider experiments or global installation.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A new task-native Episode receives its applicable effective project public static policy before initial execute assignment under the documented local/untracked policy setup; canonical handoff no longer fails solely because those files were Git-omitted.
+- [ ] #2 Provisioning follows the existing project inventory and preserves existing Episode/codebase policy contents and project customizations without copying private/runtime/provider state or changing code/provider/resource identity.
+- [ ] #3 Docker regressions exercise actual creation orchestration for both affected Orca and local paths, including customized ignored workflows, assignment ordering, handoff/execute completeness and preservation/exclusion cases; required Tier 1 validation is recorded.
+- [ ] #4 Publish a coherent isolated candidate branch and native task evidence for independent outcome-focused review. Leave primary-main integration, activation/restart/live UAT and terminal disposition for separate operator authority.
+<!-- AC:END -->
