@@ -4,7 +4,7 @@ title: Provision local project policy before initial Episode execute
 status: In Progress
 assignee: []
 created_date: '2026-12-01T07:00:00Z'
-updated_date: '2026-12-01T07:08:00Z'
+updated_date: '2026-12-01T07:12:00Z'
 labels: []
 dependencies: []
 references:
@@ -50,3 +50,9 @@ Use disposable Docker fixtures and supported fake Orca/local-engine interfaces o
 4. Update `docs/project-initialization.md` (and existing creation documentation only where needed) to explain creation-time public-policy copying, preservation of existing snapshots, and unchanged local Git-exclusion policy. Do not add a manual reconcile/init workaround or change default tracking.
 5. The owning Conversation publishes `In Progress` only through canonical readiness, then delegates implementation to its own isolated Episode. Publish code on that Episode branch and native selected-task updates separately and promptly. Obtain independent read-only outcome-focused review of the exact candidate plus Docker evidence, address accepted in-scope defects, and report a reviewable candidate hold. No primary-main candidate integration, global apply/activation, restart, live UAT, terminal Done or cleanup. Unrelated duplicate70, task69 and all archive files stay unchanged; they are not dependencies.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Creation-time public-policy slice: added inventory-backed missing-file provisioning at the shared task Episode workspace-preparation seam used by local and Orca before initial execute. Uses effective primary project bytes, preserves existing Episode policy, skips absent optional inputs, and excludes all non-inventory private/global state. Added documentation; orchestration regressions are being authored. Candidate Docker validation and independent owner review remain pending. No live activation or integration performed.
+<!-- SECTION:NOTES:END -->
