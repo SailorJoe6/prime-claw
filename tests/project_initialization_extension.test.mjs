@@ -1550,74 +1550,20 @@ function gitBoundary(root) {
   };
 }
 function assertGitBoundary(root, before) { assert.deepEqual(gitBoundary(root), before); }
-function assertStateIgnored(root) {
-  assert.equal(git(root, "check-ignore", ".prime-claw/templates.json").trim(), ".prime-claw/templates.json");
-  assert.equal(git(root, "status", "--porcelain", "--", ".prime-claw"), "");
-}
-
-test("fresh directory creation excludes only root state and preserves Git-owned boundaries", (t) => {
-  const root = exclusionFixture(t), before = gitBoundary(root), exclude = localExclude(root);
-  const original = Buffer.from("# keep this comment\n*.scratch\n# final comment without newline");
-  writeFileSync(exclude, original);
-  reconcileFixture(root);
-  assert.deepEqual(readFileSync(exclude), Buffer.concat([original, Buffer.from("\n/.prime-claw/\n")]));
-  assertStateIgnored(root);
-  assert.equal(git(root, "status", "--porcelain"), "");
-  mkdirSync(join(root, "nested/.prime-claw"), { recursive: true });
-  writeFileSync(join(root, "nested/.prime-claw/user.txt"), "not root state\n");
-  writeFileSync(join(root, "unrelated.txt"), "still visible\n");
-  assert.match(git(root, "status", "--porcelain", "--untracked-files=all"), /nested\/\.prime-claw\/user.txt/);
-  assert.match(git(root, "status", "--porcelain"), /unrelated.txt/);
-  assertGitBoundary(root, before);
-});
-
-test("fresh creation handles missing excludes and existing exact rules without duplicates", (t) => {
-  for (const content of [null, "# preserved\n/.prime-claw/\n", "# preserved\n/.prime-claw/"]) {
-    const root = exclusionFixture(t), exclude = localExclude(root);
-    if (content === null) rmSync(dirname(exclude), { recursive: true }); else writeFileSync(exclude, content);
-    reconcileFixture(root);
-    const expected = content === null ? "/.prime-claw/\n" : content;
-    assert.equal(readFileSync(exclude, "utf8"), expected);
-    assertStateIgnored(root);
-    reconcileFixture(root);
-    assert.equal(readFileSync(exclude, "utf8"), expected);
-  }
-});
-
-test("pre-existing directory and user-removed exclusion are never repaired", (t) => {
-  for (const initiallyPresent of [true, false]) {
-    const root = exclusionFixture(t), exclude = localExclude(root);
-    if (initiallyPresent) mkdirSync(join(root, ".prime-claw")); else reconcileFixture(root);
-    const deliberate = "# user chooses tracking\n*.scratch\n";
-    writeFileSync(exclude, deliberate);
-    reconcileFixture(root);
-    reconcileFixture(root);
-    assert.equal(readFileSync(exclude, "utf8"), deliberate);
-    assert.match(git(root, "status", "--porcelain", "--", ".prime-claw"), /\?\? \.prime-claw\//);
-    // The rule does not untrack files that the operator deliberately commits.
-    git(root, "add", ".prime-claw"); git(root, "commit", "-qm", "deliberately track project state");
-    writeFileSync(exclude, deliberate + "/.prime-claw/\n");
-    appendFileSync(join(root, ".prime-claw/templates.json"), "\n");
-    assert.match(git(root, "status", "--porcelain", "--", ".prime-claw"), /M \.prime-claw\/templates.json/);
-  }
-});
-
-test("linked worktree creation uses Git's shared exclude path and leaves its index and HEAD alone", (t) => {
-  const root = exclusionFixture(t), linked = join(dirname(root), "linked-exclusion");
+test("initialization leaves Git exclusions alone in primary and linked worktrees", (t) => {
+  const root = exclusionFixture(t), exclude = localExclude(root);
+  const linked = join(dirname(root), "linked-exclusion");
   git(root, "worktree", "add", "-q", "-b", "exclusion-fixture", linked);
   t.after(() => { git(root, "worktree", "remove", "--force", linked); });
-  assert.equal(lstatSync(join(linked, ".git")).isFile(), true);
-  assert.equal(localExclude(linked), localExclude(root));
-  const before = gitBoundary(linked);
-  reconcileFixture(linked);
-  assertStateIgnored(linked);
-  assert.equal(git(linked, "status", "--porcelain"), "");
-  assertGitBoundary(linked, before);
-  assert.equal(readFileSync(localExclude(root), "utf8").split("\n").filter(line => line === "/.prime-claw/").length, 1);
-  // A later first creation in main shares the existing rule rather than duplicating it.
-  const shared = readFileSync(localExclude(root));
-  reconcileFixture(root);
-  assert.deepEqual(readFileSync(localExclude(root)), shared);
+  const original = Buffer.from("# user rules without a final newline");
+  writeFileSync(exclude, original);
+  for (const target of [linked, root]) {
+    const before = gitBoundary(target);
+    reconcileFixture(target);
+    assert.ok(existsSync(join(target, ".prime-claw/templates.json")));
+    assert.deepEqual(readFileSync(exclude), original);
+    assertGitBoundary(target, before);
+  }
 });
 
 test("no directory creation means no exclusion mutation for skipped or colliding roots", async (t) => {
@@ -1655,44 +1601,15 @@ test("startup neither creates exclusions nor restores a user-removed rule", asyn
   assert.equal(readFileSync(localExclude(root), "utf8"), deliberate);
 });
 
-test("exclude write failure warns only when the explicit tool creates assets, with no later retry", async (t) => {
-  const root=exclusionFixture(t),exclude=localExclude(root);
-  unlinkSync(exclude);mkdirSync(exclude); // Fails as container root too.
-  const harness=initializationHarness(root,{runner:new Runner([{id:"fixture",path:root}])});
-  const before=treeSnapshot(root);
-  await harness.events.get("session_start")({},harness.ctx);
-  await harness.events.get("before_agent_start")(normalTurn(),harness.ctx);
-  assert.deepEqual(treeSnapshot(root),before);
-  assert.deepEqual(harness.notifications,[]);
-  const result=await harness.tools.get("initialize_prime_claw").execute("fixture",{action:"reconcile"},null,null,harness.ctx);
-  assert.equal(result.isError,undefined);assert.equal(result.details.warnings.length,1);
-  const text=result.content[0].text;
-  assert.match(text,/warn|dirty/i);assert.ok(text.includes(exclude),text);assert.ok(text.includes("/.prime-claw/"),text);
-  assert.ok(existsSync(join(root,".prime-claw/templates.json")));
-  assert.ok(existsSync(join(root,".agents/skills/prepare/SKILL.md")));
-  rmSync(exclude,{recursive:true});writeFileSync(exclude,"# repaired manually, no rule\n");
-  const later=reconcileFixture(root);
-  assert.equal((later.warnings??[]).length,0);
-  assert.equal(readFileSync(exclude,"utf8"),"# repaired manually, no rule\n");
-});
-
-test("ownership and legacy inventory first creators share the same creation-only default", (t) => {
+test("ownership and legacy inventory creation leave Git exclusions alone", (t) => {
   for (const create of [
     root => writeEpisodeOwnership(root, activeOwnership("creation-only", root)),
     root => withEpisodeAdmissionLock(root, () => {}),
     root => reconcileLegacySpecificationInventory(root, "initialize"),
   ]) {
-    const root = exclusionFixture(t), before = gitBoundary(root), exclude = localExclude(root);
+    const root = exclusionFixture(t), exclude = localExclude(root);
+    const before = readFileSync(exclude);
     create(root);
-    assert.equal(readFileSync(exclude, "utf8").split("\n").filter(line => line === "/.prime-claw/").length, 1);
-    assert.equal(git(root, "status", "--porcelain", "--", ".prime-claw"), "");
-    assertGitBoundary(root, before);
-    writeFileSync(exclude, "# removed\n");
-    create(root);
-    assert.equal(readFileSync(exclude, "utf8"), "# removed\n");
-    const existing = exclusionFixture(t), prior = readFileSync(localExclude(existing));
-    mkdirSync(join(existing, ".prime-claw"));
-    create(existing);
-    assert.deepEqual(readFileSync(localExclude(existing)), prior);
+    assert.deepEqual(readFileSync(exclude), before);
   }
 });

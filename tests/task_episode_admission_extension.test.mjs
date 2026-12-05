@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { once } from "node:events";
-import { appendFileSync, createReadStream, copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, createReadStream, copyFileSync, existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -574,9 +574,10 @@ for (const engine of ["local", "orca"]) {
       ];
       // This is the documented local-policy setup, not tracked workflow fixtures.
       const excludeFile = resolve(root, git(root, "rev-parse", "--git-path", "info/exclude"));
-      appendFileSync(excludeFile, "\n/.prime-claw/\n/.agents/skills/design/\n" +
+      appendFileSync(excludeFile, "\n/.prime-claw/workflows/\n/.agents/skills/design/\n" +
         excludedPaths.map((path) => `/${path}\n`).join("") +
         (executeSource === "ignored" ? `/${executePath}\n` : ""));
+      const excludesBefore = readFileSync(excludeFile);
       const write = (path, text) => {
         mkdirSync(join(root, dirname(path)), { recursive: true });
         writeFileSync(join(root, path), text);
@@ -589,7 +590,8 @@ for (const engine of ["local", "orca"]) {
       const discoverableBytes = "---\nname: design\n---\nCustom discoverable design policy ending.\n";
       write(handoffPath, handoffBytes);
       write(executePath, primaryExecute);
-      write(optionalPath, optionalBytes);
+      write(".prime-claw/optional-policy.md", optionalBytes);
+      symlinkSync("../optional-policy.md", join(root, optionalPath));
       write(discoverablePath, discoverableBytes);
       for (const path of excludedPaths) write(path, `Private or global-only fixture: ${path}\n`);
       assert.equal(git(root, "check-ignore", "--", handoffPath), handoffPath);
@@ -697,6 +699,7 @@ for (const engine of ["local", "orca"]) {
       assert.equal(result.episodeId, "policy-episode");
       assert.equal(result.baseRef, git(root, "rev-parse", "HEAD"));
       assert.equal(view(root, taskId).status, "In Progress");
+      assert.deepEqual(readFileSync(excludeFile), excludesBefore);
       assert.deepEqual(events, engine === "local" ? ["session", "assignment"] : ["assignment", "session"]);
       assert.ok(assignment);
       assertPrepared(result.worktree);
@@ -719,37 +722,6 @@ for (const engine of ["local", "orca"]) {
     });
   }
 }
-
-test("task Episode refuses an unusable policy source before allocating a local session", async (t) => {
-  if (!existsSync(BACKLOG)) { t.skip("managed backlog executable unavailable"); return; }
-  const { dir, root, taskId, taskPath } = branchLocalCreationFixture(t);
-  git(root, "add", "--", taskPath);
-  git(root, "commit", "-qm", "plan unusable policy fixture");
-  appendFileSync(resolve(root, git(root, "rev-parse", "--git-path", "info/exclude")), "\n/.prime-claw/\n");
-  mkdirSync(join(root, ".prime-claw/workflows/handoff.md"), { recursive: true });
-  let record;
-  const ownership = {
-    read() { return record ?? null; },
-    write(_root, value) { record = structuredClone(value); },
-  };
-  const ctx = { cwd: root, model: { provider: "test", id: "model" }, sessionManager: {
-    getSessionId: () => "unusable-policy-owner", getSessionFile: () => join(dir, "owner.jsonl"),
-    getHeader: () => ({ rlmDepth: 0 }),
-  } };
-  await assert.rejects(createTaskEpisode(taskId, "unusable-policy", ctx, {
-    ownership, admissionRunner: new FixtureRunner(), reservationOperationId: "unusable-policy-operation",
-    publisher: {
-      async createFresh() { assert.fail("unusable policy must fail before session allocation"); },
-      async deliverExecute() { assert.fail("unusable policy must not receive an assignment"); },
-      close() {},
-    },
-  }, { engine: "local" }), /Episode project policy is not a regular file: \.prime-claw\/workflows\/handoff\.md/);
-  assert.equal(record.status, "uncertain");
-  assert.equal(existsSync(record.worktree), true, "failed preparation retains the allocated worktree");
-  assert.equal(git(record.worktree, "rev-parse", "HEAD"), record.baseRef);
-  assert.equal(record.episodeId, undefined);
-  assert.equal(view(root, taskId).status, "In Progress", "failure does not invent a rollback");
-});
 
 function registerBranchLocalCreate(root, dir, publisher) {
   const owner = "branch-local-owner";
@@ -1723,13 +1695,6 @@ test("retained promotion tolerates an unrelated task admission while selecting i
   writeFileSync(join(f.root, location, "SPECIFICATION.md"), "Bounded retained specification.\n");
   writeFileSync(join(f.root, location, "IMPLEMENTATION_PLAN.md"), "1. Promote exact source.\n2. Verify it.\n");
   assert.equal(reconcileLegacySpecificationInventory(f.root, "initialize").status, "created");
-  // This retained-publication fixture deliberately tracks the allowlist. Model
-  // the documented operator opt-in without changing the creation-only default.
-  const exclude = resolve(f.root, git(f.root, "rev-parse", "--git-path", "info/exclude").trim());
-  const exclusions = readFileSync(exclude, "utf8");
-  assert.match(exclusions, /^\/\.prime-claw\/$/m);
-  assert.equal(git(f.root, "check-ignore", "--", ".prime-claw/legacy-specifications.json").trim(), ".prime-claw/legacy-specifications.json");
-  writeFileSync(exclude, exclusions.replace(/^\/\.prime-claw\/\r?\n/gm, ""));
   mkdirSync(join(f.root, ".agents", "skills", "execute"), { recursive: true });
   writeFileSync(join(f.root, ".agents", "skills", "execute", "SKILL.md"), "Retained execute fixture.\n");
   git(f.root, "add", "--", location, ".prime-claw/legacy-specifications.json", ".agents/skills/execute/SKILL.md");

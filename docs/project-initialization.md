@@ -114,34 +114,10 @@ exact path once. This optional integration is separate: Orca failure is visible
 but must not prevent independently safe Git-project initialization or roll back
 its file reconciliation.
 
-## Local Git exclusion on first directory creation
+## Git ignore rules
 
-Only when Prime Claw itself creates a previously absent root `.prime-claw/`
-directory, it appends the exact root-anchored `/.prime-claw/` rule to Git's
-local exclusions. This applies to explicit initialization and the ownership or
-retained-inventory paths that first create the directory. Read-only startup
-inspection never creates the directory or edits exclusions. Existing comments,
-patterns, bytes, and order are preserved. An existing exact rule is not duplicated. Other generated
-project skills and unrelated untracked files are not hidden by this rule.
-
-The exclude path comes from `git -C <root> rev-parse --git-path info/exclude`,
-not a constructed `<root>/.git/info/exclude` path. Linked worktrees normally
-share the main repository's exclude file; Prime Claw keeps Git's sharing
-semantics. It never edits `.gitignore`, stages files, or commits as part of this
-behavior. Exclusions do not untrack files already in Git's index.
-
-If `.prime-claw/` already exists when the operation starts, Prime Claw does not
-change exclusions. To deliberately track the directory, remove `/.prime-claw/`
-from the Git-resolved exclude file, then add and commit the desired files.
-Later initialization does not restore the removed rule or repair a missing
-exclusion for an existing directory; startup inspection changes no exclusions.
-
-If resolving or updating the exclusion fails, directory and asset creation
-continue. Agent-facing mutation-tool output warns that the worktree may remain
-dirty, includes the cause, and gives manual remediation using the
-resolved path when available. There is no later retry while the directory
-exists. Skipped reconciliation and operations that do not create the directory
-do not authorize an exclusion edit.
+Prime Claw does not add or change Git ignore rules when it creates `.prime-claw/`,
+initializes a project, or copies Episode policy. Existing rules are left alone.
 
 ## Public policy in new task Episodes
 

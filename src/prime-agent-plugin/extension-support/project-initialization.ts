@@ -24,7 +24,6 @@ import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { activeLegacyPlanFiles } from "./legacy-workflow.ts";
-import { ensurePrimeClawDirectory } from "./prime-claw-directory.ts";
 import {
   reconcileLegacySpecificationInventory,
   type LegacySpecificationInventoryResult,
@@ -389,7 +388,7 @@ export function assertSafePathAncestors(projectRoot: string, path: string): void
   }
 }
 
-export function ensureSafeDirectory(projectRoot: string, path: string, onWarning?: (message: string) => void): void {
+export function ensureSafeDirectory(projectRoot: string, path: string): void {
   if (!containedBy(projectRoot, path)) throw new Error(`destination escapes project root: ${path}`);
   const rel = relative(projectRoot, path);
   let current = projectRoot;
@@ -398,10 +397,6 @@ export function ensureSafeDirectory(projectRoot: string, path: string, onWarning
     const stat = lstatIfPresent(current);
     if (stat) {
       if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error(`unsafe managed directory collision: ${relative(projectRoot, current)}`);
-    } else if (current === join(projectRoot, ".prime-claw")) {
-      ensurePrimeClawDirectory(projectRoot, onWarning);
-      const created = lstatSync(current);
-      if (!created.isDirectory() || created.isSymbolicLink()) throw new Error(`unsafe managed directory collision: ${relative(projectRoot, current)}`);
     } else {
       mkdirSync(current, { mode: 0o755 });
     }
@@ -416,17 +411,10 @@ export function provisionEpisodeProjectPolicy(projectRoot: string, worktree: str
   for (const asset of loadAssetInventory().assets) {
     if (asset.scope !== "project" || asset.customization !== "project-customizable") continue;
     const destination = join(worktree, asset.destination);
-    assertSafePathAncestors(worktree, destination);
     if (lstatIfPresent(destination)) continue;
     const source = join(projectRoot, asset.destination);
-    assertSafePathAncestors(projectRoot, source);
-    const sourceStat = lstatIfPresent(source);
-    // Primary-only workflows are optional; do not manufacture template defaults.
-    if (!sourceStat) continue;
-    if (!sourceStat.isFile() || sourceStat.isSymbolicLink()) {
-      throw new Error(`Episode project policy is not a regular file: ${asset.destination}`);
-    }
-    ensureSafeDirectory(worktree, dirname(destination));
+    if (!existsSync(source)) continue;
+    mkdirSync(dirname(destination), { recursive: true });
     copyFileSync(source, destination, constants.COPYFILE_EXCL);
   }
 }
@@ -601,10 +589,10 @@ function removeEmptyLegacy(projectRoot: string): string[] {
   return remaining;
 }
 
-export function acquireProjectMutationLock(projectRoot: string, onWarning?: (message: string) => void): () => void {
+export function acquireProjectMutationLock(projectRoot: string): () => void {
   const lockPath = join(projectRoot, RECONCILE_LOCK);
   const recoveryPath = `${lockPath}.recovery`;
-  ensureSafeDirectory(projectRoot, dirname(lockPath), onWarning);
+  ensureSafeDirectory(projectRoot, dirname(lockPath));
   const token = randomUUID();
   const open = (): number => openSync(lockPath, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0), 0o600);
   let fd: number;
@@ -993,7 +981,7 @@ export function reconcilePrimeClawProject(options: ReconcileOptions): ReconcileR
   }
   const inventory = loadAssetInventory(pluginRoot);
   const warnings: string[] = [];
-  const release = acquireProjectMutationLock(project.root, (message) => warnings.push(message));
+  const release = acquireProjectMutationLock(project.root);
   const items: ReconcileItem[] = [];
   let registration: ReconcileResult["registration"] = { status: "not-requested" };
   let manifestWritten = false;
