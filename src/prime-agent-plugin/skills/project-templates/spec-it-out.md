@@ -56,6 +56,8 @@ the native design status rather than relying on a configured default:
 
 - **Backlog:** use one supported `backlog task create --plain` command with
   `--status "In Design"`, then bind the exact created task ID from its output.
+  Pass the status even when it matches the configured default so the command
+  records its intended lifecycle state.
 - **Beads:** before the auto-committing create, follow the Beads consequence
   review below, then run one supported `bd dolt pull` and capture
   `bd context --json`, native revision/publication and working-set facts.
@@ -135,8 +137,9 @@ commit contains only that task path and excludes unrelated index entries.
 Preserve the selected store topology. In an ignored independent ordinary Git
 clone, commit inside that clone and push `HEAD:refs/heads/prime-claw/tasks`
 without force. Verify direct publication and the native reread. Task-only work
-must not write the code checkout's HEAD, index or files; unrelated concurrent
-code changes do not prove this operation changed code. In branch-local mode,
+must not write the code checkout's HEAD, index, or files. The code checkout
+need not be clean or match its upstream: another Conversation may be editing
+code or an ownership record. In branch-local mode,
 make the same exact-task-only commit in the code repository and publish normally
 when a remote exists; commit code separately. A native conflict or rejected or
 uncertain push is evidence to inspect, not permission to retry, force, create
