@@ -1,10 +1,10 @@
 ---
 id: PRIMECLAW-78
 title: Provision local project policy before initial Episode execute
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-01T07:00:00Z'
-updated_date: '2026-12-06T16:35:00Z'
+updated_date: '2026-12-06 16:42'
 labels: []
 dependencies: []
 references:
@@ -14,11 +14,13 @@ documentation:
   - docs/project-initialization.md
   - docs/evidence/primeclaw-78-episode-public-policy.md
 modified_files:
+  - docs/evidence/primeclaw-78-episode-public-policy.md
+  - docs/project-initialization.md
+  - src/prime-agent-plugin/extension-support/prime-claw-directory.ts
   - src/prime-agent-plugin/extension-support/project-initialization.ts
   - src/prime-agent-plugin/extension-support/spec-episode.ts
+  - tests/project_initialization_extension.test.mjs
   - tests/task_episode_admission_extension.test.mjs
-  - docs/project-initialization.md
-  - docs/evidence/primeclaw-78-episode-public-policy.md
 priority: p1
 type: bug
 ordinal: 162000
@@ -44,7 +46,7 @@ Use disposable Docker fixtures and supported fake Orca/local-engine interfaces o
 <!-- AC:BEGIN -->
 - [x] #1 A new task-native Episode receives its applicable effective project public static policy before initial execute assignment under the documented local/untracked policy setup; canonical handoff no longer fails solely because those files were Git-omitted.
 - [x] #2 Provisioning follows the existing project inventory and preserves existing Episode/codebase policy contents and project customizations without copying private/runtime/provider state or changing code/provider/resource identity.
-- [ ] #3 Docker regressions exercise actual creation orchestration for both affected Orca and local paths, including customized ignored workflows, assignment ordering, handoff/execute completeness and preservation/exclusion cases; required Tier 1 validation is recorded.
+- [x] #3 Docker regressions exercise actual creation orchestration for both affected Orca and local paths, including customized ignored workflows, assignment ordering, handoff/execute completeness and preservation/exclusion cases; required Tier 1 validation is recorded.
 - [x] #4 Publish a coherent isolated candidate branch and native task evidence for independent outcome-focused review. Leave primary-main integration, activation/restart/live UAT and terminal disposition for separate operator authority.
 <!-- AC:END -->
 
@@ -76,4 +78,6 @@ Owner authorization update: Joe explicitly instructed "Fix the stupid test, fini
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Source-fix candidate published: 959a42430f5f2ae175e73e34294fd02c89e668a9. Shared task Episode preparation copies only missing inventory-allowlisted effective public project policy before first execute, preserves existing Episode snapshots and customizations, and excludes private/global state. Both creation engines have Docker orchestration coverage; 5 new regressions and exact-source plugin loader pass. Broader suite: 144 passed / 1 unchanged-base failure. Standard Tier1 probe cannot reach candidate loading due to the recorded builder directory-permission issue; AC3 remains open. Ready for independent owner review with those limits, not merged, activated or live-UAT accepted. Task remains In Progress under owner lifecycle authority.
+
+Merged and verified on origin/main at 1740e1df026b4ac552f7844b079cca6cbc355d40. Initialization and Episode policy copy no longer edit Git info/exclude. Episode policy copy no longer rejects symlink sources. Docker Tier-1 source probe passed on the exact clean merged tree (run 20261206T164015Z-46752-02316611; network absent, teardown verified). Initialization and admission suites: 117 passed, 1 known baseline failure in branch-local Backlog existing-operation recovery. No activation or restart.
 <!-- SECTION:FINAL_SUMMARY:END -->
