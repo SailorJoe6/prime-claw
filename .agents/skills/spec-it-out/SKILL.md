@@ -56,8 +56,8 @@ the native design status rather than relying on a configured default:
 
 - **Backlog:** use one supported `backlog task create --plain` command with
   `--status "In Design"`, then bind the exact created task ID from its output.
-  This repository now defaults to `In Design`, but the explicit status keeps
-  the authoring command self-contained and auditable.
+  Pass the status even when it matches the configured default so the command
+  records its intended lifecycle state.
 - **Beads:** before the auto-committing create, follow the Beads consequence
   review below, then run one supported `bd dolt pull` and capture
   `bd context --json`, native revision/publication and working-set facts.
@@ -77,11 +77,15 @@ second create after uncertainty.
 Make the specification clear enough to plan without guessing material product
 decisions. Capture the current context, intended outcome, scope, required
 behavior, material constraints, important non-goals, and proportional observable
-acceptance. Be thorough without repetition. Include safety, failure handling,
-or recovery only when they are materially relevant. Do not require boilerplate
-sections, invent risks, prescribe implementation architecture, or turn reviewer
-advice into scope. If a material product decision remains unresolved, ask the
-operator rather than silently deciding it, one material question at a time.
+acceptance. Distinguish what the operator requested from your proposed approach;
+plans, limits and checkpoints remain revisable means. Existing code, tests,
+specifications and agent-written documents do not establish necessity. Include
+safety, failure handling or recovery only for concrete needs of the request,
+not imagined loss, duplication, crash or replay guarantees. Do not require
+boilerplate sections or turn review advice into scope. Reconsider an unnecessary
+constraint rather than specify machinery to preserve it. Use judgment for
+routine technique choices; ask one question at a time only when an actual
+material product decision or access need remains.
 
 Use only supported owner-authored native fields:
 
@@ -133,19 +137,14 @@ commit contains only that task path and excludes unrelated index entries.
 Preserve the selected store topology. In an ignored independent ordinary Git
 clone, commit inside that clone and push `HEAD:refs/heads/prime-claw/tasks`
 without force. Verify direct publication and the native reread. Task-only work
-must not write the code checkout's HEAD, index or files; unrelated concurrent
-code changes do not prove this operation changed code. In branch-local mode,
+must not write the code checkout's HEAD, index, or files. The code checkout
+need not be clean or match its upstream: another Conversation may be editing
+code or an ownership record. In branch-local mode,
 make the same exact-task-only commit in the code repository and publish normally
 when a remote exists; commit code separately. A native conflict or rejected or
 uncertain push is evidence to inspect, not permission to retry, force, create
 another task, or begin planning. Workflow rules belong here and in the invoking
 LLM's judgment, not a second code-level admission or publication policy.
-
-Independent task publication does not require the code checkout to be clean or
-upstream-equal. Multiple Conversations may work in the same main-tracking checkout and drive
-separate Episodes concurrently. Unrelated code changes, including
-`.prime-claw/ownership.json`, are not a blocker. Never stash, revert, commit or
-delete another Conversation's changes to satisfy a cleanliness check.
 
 ### Beads
 
@@ -183,10 +182,12 @@ or create again. No Backlog command or fabricated Git task-file commit is used.
 
 ## Keep the specification alive
 
-The selected provider-native task is the living source of truth. Update its
-supported specification fields promptly whenever discussion, review, or manual
-POC work produces a durable clarification, correction, constraint, or learning.
-Replace stale content rather than accumulating a chronological journal. Do not
+The selected provider-native task records the request and current working
+understanding; it does not make every agent-authored choice a requirement.
+Update its supported specification fields for durable clarifications and
+corrections within the actual scope. Assess review findings before incorporating
+them; they do not authorize their own repair scope. Replace stale content rather
+than accumulating a chronological journal. Do not
 defer updates until the end of a long conversation or rely on chat history,
 memory, a later compaction summary, a provider mirror, or a parallel plan file.
 

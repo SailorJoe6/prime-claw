@@ -40,46 +40,6 @@
         "term_784bb95e-215f-4a39-b7d2-30cea5d9733e",
         "term_fc01e0d3-1d7e-4554-95ab-a5a70eb0f697"
       ]
-    },
-    "01a214d2-8be0-7589-8d54-916cec5ec74b": {
-      "version": 2,
-      "provider": "backlog",
-      "status": "active",
-      "operationId": "206ea06c-5d43-45d1-9366-cf173e73f579",
-      "engine": "orca",
-      "ownerSessionId": "01a214d2-8be0-7589-8d54-916cec5ec74b",
-      "taskId": "PRIMECLAW-77",
-      "taskPath": ".backlog/tasks/primeclaw-77 - Make-failed-task-Episode-startup-recoverable-without-hard-coded-lifecycle-gates.md",
-      "providerRevision": "26a33f9442afbd7ffa69b341ec1cdc0b07c77581",
-      "taskEvidence": {
-        "kind": "backlog-git",
-        "repository": {
-          "topology": "independent",
-          "identity": "8d055564e068209c019fac18772556ba09583282363fa9d4ab7dfbf7e0094d2d"
-        },
-        "commit": "26a33f9442afbd7ffa69b341ec1cdc0b07c77581",
-        "path": "tasks/primeclaw-77 - Make-failed-task-Episode-startup-recoverable-without-hard-coded-lifecycle-gates.md"
-      },
-      "baseRef": "53077e7ecb030ae93f56fc68d46f66f7042a3af8",
-      "createdAt": "2026-11-29T19:10:34.124Z",
-      "updatedAt": "2026-11-30T15:14:05.644Z",
-      "integrationBranch": "main",
-      "projectSetupId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf",
-      "worktreeName": "prime-claw-primeclaw-77-episode-206ea06c",
-      "worktreeId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf::/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-77-episode-206ea06c",
-      "worktreeIdentity": "wt2:local:0d74181a-2ccb-497a-b7a9-64521dd10be3",
-      "worktree": "/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-77-episode-206ea06c",
-      "branch": "JLanders/prime-claw-primeclaw-77-episode-206ea06c",
-      "head": "974b678560d4e64d2333ff56775542c5f1a9f3d3",
-      "launchAutomationName": "prime-claw-launch-206ea06c-5d43-45d1-9366-cf173e73f579",
-      "episodeId": "01a228b7-c372-73ca-b29b-b728aca59f42",
-      "episodeSessionFile": "/Users/jlanders/.prime/agent/sessions/01a228b7-c372-73ca-b29b-b728aca59f42.jsonl",
-      "episodeActiveSessionId": "a2e54781011a",
-      "terminalHandle": "term_8022323e-2d40-4f31-a647-818b6a17d39c",
-      "terminalHandles": [
-        "term_8022323e-2d40-4f31-a647-818b6a17d39c",
-        "term_83c3b154-c82e-4283-99b5-b600a4279252"
-      ]
     }
   }
 }

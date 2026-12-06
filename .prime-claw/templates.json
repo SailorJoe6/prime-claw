@@ -4,11 +4,11 @@
     "project-skill-blocked": {
       "source": "skills/project-templates/blocked.md",
       "destination": ".agents/skills/blocked/SKILL.md",
-      "baselineSha256": "1db1d352a1c06955895da70e979a8cb8c4247d63940decce21cfcddb7ff2e729",
-      "installedSha256": "8aa002bcb596221593f6a7b2e0ac805029367938c9566e8c2a6d5ef74e132a70",
+      "baselineSha256": "cba849788d3d2ccad87e7bbd3e4a62e9d5459a7ca90043032a560a77a216f55a",
+      "installedSha256": "cba849788d3d2ccad87e7bbd3e4a62e9d5459a7ca90043032a560a77a216f55a",
       "acceptedOverrideSha256": null,
       "availableUpstreamSha256": "cba849788d3d2ccad87e7bbd3e4a62e9d5459a7ca90043032a560a77a216f55a",
-      "state": "customized",
+      "state": "managed",
       "provenance": {
         "scope": "project",
         "exposure": "discoverable",
@@ -19,11 +19,11 @@
     "project-skill-design": {
       "source": "skills/project-templates/design.md",
       "destination": ".agents/skills/design/SKILL.md",
-      "baselineSha256": "376757f4e66b5a20bf92a4aeaee2fa55cb27cde616824c56518d961d42df00bc",
-      "installedSha256": "cee6aa4c9f19bdd8dd214850f54c3ad1141d1fc820fdeb71c6f957d420548fd5",
-      "acceptedOverrideSha256": "5b12d559bda21bfa434412372baf4c73c006c75b0913aa40a1f3e3a0eaddf53a",
+      "baselineSha256": "5ba3c5d1496c054b5ac881b5a8d8f86b967a0d4aaac3822b0e72e649c73033a8",
+      "installedSha256": "5ba3c5d1496c054b5ac881b5a8d8f86b967a0d4aaac3822b0e72e649c73033a8",
+      "acceptedOverrideSha256": null,
       "availableUpstreamSha256": "5ba3c5d1496c054b5ac881b5a8d8f86b967a0d4aaac3822b0e72e649c73033a8",
-      "state": "customized",
+      "state": "managed",
       "provenance": {
         "scope": "project",
         "exposure": "discoverable",
@@ -49,11 +49,11 @@
     "project-skill-execute": {
       "source": "skills/project-templates/execute.md",
       "destination": ".agents/skills/execute/SKILL.md",
-      "baselineSha256": "c82723a3714c4a5da8865066312cbe22ecbc9641d137cb20f431154102c8a606",
-      "installedSha256": "07079a3f41b95471e5ce338247785b4f0b95d92364de2434be218d3378677c34",
+      "baselineSha256": "3eb6e1d8a887cbf5ded01741bd33dfa74d5656669a38d9a1fb6dfc314fb1c9b4",
+      "installedSha256": "3eb6e1d8a887cbf5ded01741bd33dfa74d5656669a38d9a1fb6dfc314fb1c9b4",
       "acceptedOverrideSha256": null,
       "availableUpstreamSha256": "3eb6e1d8a887cbf5ded01741bd33dfa74d5656669a38d9a1fb6dfc314fb1c9b4",
-      "state": "customized",
+      "state": "managed",
       "provenance": {
         "scope": "project",
         "exposure": "discoverable",
