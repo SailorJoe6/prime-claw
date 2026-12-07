@@ -3310,7 +3310,7 @@ test("session binding failure retains uncertain resources and permits owner-requ
   };
   const dependencies = { ...f.dependencies, publisher };
   await assert.rejects(createTaskEpisode(f.taskId, "binding-failure", f.ctx, dependencies, { engine: "local" }),
-    /session binding outcome unknown/);
+    /requested LLM provider .*; initial execute was not sent\. session binding outcome unknown/);
   assert.equal(f.view().status, "In Progress", "an allocation exception must not choose a second native status");
   const taskAfterAdmission = f.git(f.store, "rev-parse", "HEAD");
   const admissionEvidence = structuredClone(f.record.taskEvidence);
@@ -3717,7 +3717,7 @@ test("reserved task allocates through exact Orca placement and proves provider b
   assert.equal(result.engine, "orca");
   assert.equal(result.status, "active");
   assert.equal(result.head, TASK_BASE);
-  assert.deepEqual(result.terminalHandles, ["terminal"], "inventory alone does not establish terminal ownership");
+  assert.deepEqual(result.terminalHandles, ["fallback", "terminal"], "retain the shell created with the fresh worktree");
   const names = f.calls.map((call) => call[0]);
   assert.ok(names.indexOf("ownership") < names.indexOf("orca-create"));
   assert.deepEqual(f.calls.filter(([name]) => name === "task-terminal"), [

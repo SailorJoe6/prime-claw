@@ -2489,6 +2489,17 @@ async function startTaskEpisodeInOrcaWorktree(
   try {
     const git = dependencies.git ?? new CliGitAdapter();
     taskIntegrationBranch(git, repo, effectiveTaskEpisodeIntegrationBranch(record));
+    // Worktree creation can open a default shell. Preserve only the inventory
+    // immediately after fresh creation, or handles already owned on continuation.
+    if (!preexistingUnownedHandles) {
+      const createdTerminals = await orca.listTerminals(worktree.id, record.routingEnvironmentId);
+      if (createdTerminals.some((terminal) => !terminal.handle || terminal.worktreeId !== worktree.id
+          || (terminal.worktreePath !== undefined && !samePath(terminal.worktreePath, worktree.path)))) {
+        throw new EpisodeStateUncertainError("Orca terminal inventory is not bound to the exact new task Episode worktree");
+      }
+      record = updated(record, { terminalHandles: [...new Set(createdTerminals.map((terminal) => terminal.handle))].sort() });
+      store.write(repo, record);
+    }
     const preparedWorkspace = await prepareTaskEpisodeWorkspace(record, repo, dependencies, store, beadsTaskMutation);
     record = preparedWorkspace.record;
     let executePrompt = canonicalWorkflowPrompt(worktree.path, "execute", {
@@ -2505,7 +2516,8 @@ async function startTaskEpisodeInOrcaWorktree(
     if (preexistingUnownedHandles?.has(handle)) {
       throw new EpisodeStateUncertainError("Orca launch returned a pre-existing unowned terminal");
     }
-    record = updated(record, { terminalHandle: handle, terminalHandles: [handle] });
+    const ownedHandles = record.terminalHandles ?? (record.terminalHandle ? [record.terminalHandle] : []);
+    record = updated(record, { terminalHandle: handle, terminalHandles: [...new Set([...ownedHandles, handle])].sort() });
     store.write(repo, record);
     const binding = await waitForOrcaBinding({
       before,
@@ -2723,13 +2735,19 @@ export async function allocateReservedTaskEpisode(
         executePrompt += providerTaskObservationBlock(preparedWorkspace.providerTaskObservation);
       }
       taskIntegrationBranch(git, repo, effectiveTaskEpisodeIntegrationBranch(record));
-      const published = await publisher.createFresh({
-        worktree, sessionName: `${taskLabel}-episode`, model,
-        onAllocated: (identity) => {
-          record = updated(record!, { episodeId: identity.sessionId, episodeSessionFile: identity.sessionFile });
-          store.write(repo, record);
-        },
-      });
+      let published: PublishedSession;
+      try {
+        published = await publisher.createFresh({
+          worktree, sessionName: `${taskLabel}-episode`, model,
+          onAllocated: (identity) => {
+            record = updated(record!, { episodeId: identity.sessionId, episodeSessionFile: identity.sessionFile });
+            store.write(repo, record);
+          },
+        });
+      } catch (error) {
+        const cause = error instanceof Error && error.cause instanceof Error ? error.cause : error;
+        throw new EpisodeStateUncertainError(`Could not publish the Episode on requested LLM provider ${model!.provider}; initial execute was not sent. ${taskAdmissionError(cause)}`, { cause: error });
+      }
       record = updated(record, {
         episodeId: published.sessionId,
         episodeSessionFile: published.sessionFile,
