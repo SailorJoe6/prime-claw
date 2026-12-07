@@ -678,6 +678,7 @@ for (const engine of ["local", "orca"]) {
         async launchTaskTerminal(options) {
           assert.deepEqual(options, {worktreeId: worktree.id, model: ctx.model, routingEnvironmentId: undefined});
           assert.equal(assignment, undefined, "launch has no assignment");
+          assert.equal(Object.hasOwn(record, "terminalHandles"), false, "an empty early inventory must not persist an invalid handle list");
           publishSession(worktree.path);
           events.push("session");
           return "policy-terminal";

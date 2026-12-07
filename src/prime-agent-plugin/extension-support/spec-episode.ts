@@ -2497,8 +2497,10 @@ async function startTaskEpisodeInOrcaWorktree(
           || (terminal.worktreePath !== undefined && !samePath(terminal.worktreePath, worktree.path)))) {
         throw new EpisodeStateUncertainError("Orca terminal inventory is not bound to the exact new task Episode worktree");
       }
-      record = updated(record, { terminalHandles: [...new Set(createdTerminals.map((terminal) => terminal.handle))].sort() });
-      store.write(repo, record);
+      if (createdTerminals.length > 0) {
+        record = updated(record, { terminalHandles: [...new Set(createdTerminals.map((terminal) => terminal.handle))].sort() });
+        store.write(repo, record);
+      }
     }
     const preparedWorkspace = await prepareTaskEpisodeWorkspace(record, repo, dependencies, store, beadsTaskMutation);
     record = preparedWorkspace.record;
