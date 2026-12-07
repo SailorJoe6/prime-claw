@@ -48,7 +48,7 @@ def test_blocked_skill_supports_disjoint_task_and_retained_folder_authority() ->
         "If current state is already `blocked`, do not publish again",
         "--if-status blocked",
         "truthful clearance evidence",
-        "Then call `handoff_task_episode`",
+        "under the applicable path in `prime-claw-oversee-episode`",
         "Never write `ownership.json` directly",
         "not a live Episode",
         "Missing active files are not live identity and never permit task-native or no-ownership fallback",

@@ -130,8 +130,7 @@ nested clone, commits only the exact task path, pushes
 `HEAD:refs/heads/prime-claw/tasks` without force, proves the direct remote head,
 and proves canonical code HEAD unchanged. Verify the resulting `In Progress` ticket from its exact committed reference,
 and prove publication separately. Then continue the same ownership, branch,
-worktree, and session through
-`handoff_task_episode`.
+worktree, and session under the applicable path in `prime-claw-oversee-episode`.
 
 For Beads task mode, current synchronized native state—not the older ownership
 observation—governs. From the canonical-primary Conversation and the exact
@@ -178,8 +177,9 @@ context/pull/raw-read/proof cycle, use
 blocked --append-notes "<truthful clearance evidence>" --json`, publish once
 without force, and
 verify actual task-history inclusion, raw task/revision/publication ref and
-working-set result under the same consequence-review procedure. Then call
-`handoff_task_episode`; its existing admitted callback records only factual
+working-set result under the same consequence-review procedure. Then continue
+under the applicable path in `prime-claw-oversee-episode`. For ordinary
+`handoff_task_episode`, its existing admitted callback records only factual
 current `providerRevision`, raw `taskEvidence`, code head, and timestamp before
 the sole execute follow-up. Never write `ownership.json` directly in this normal
 active flow; only the owning Conversation's targeted documented creation-recovery
@@ -188,7 +188,7 @@ exception above permits an edit, never Episode or Expert authority.
 For a demonstrably completed handoff with failed or historically unproved
 following execute, or a verified pre-work runtime interruption of both received
 prompts, use the exact owner's separate execute-only continuation procedure in
-`prime-claw-oversee-episode`, not the ordinary handoff calls above. Blocker clearance alone does not authorize that
+`prime-claw-oversee-episode`, not ordinary handoff. Blocker clearance alone does not authorize that
 new send. Disclose known failure versus unknown history and callback/partial
 effects, current receiver report and fresh native Episode/explicit-descendant
 state/actions/queues, progress and accepted next focus. A no-execute/no-pending

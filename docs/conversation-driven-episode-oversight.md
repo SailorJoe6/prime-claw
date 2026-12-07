@@ -564,7 +564,7 @@ through. The tool admits ordinary canonical handoff and queues canonical
 execute as its sole follow-up. Admission is not completion and uncertain
 transport is never retried blindly.
 
-Blocker publication and resume are prompt-led Conversation work. For grandfathered branch-local Backlog version 2, accepting an exact pushed blocker report still runs supported `backlog task edit` on the recorded integration branch in the primary checkout, verifies the bound ID/path and a one-path diff, commits only that task as `Blocked`, and pushes. After the operator accepts the unblock condition, the same exact-task operation restores `In Progress`, then uses `handoff_task_episode`. The dual-mode blocked skill selects durable ownership before prompt text; active version-2 ownership forces its persisted provider/task mode and never falls back to `.ralph/plans`.
+Blocker publication and resume are prompt-led Conversation work. For grandfathered branch-local Backlog version 2, accepting an exact pushed blocker report still runs supported `backlog task edit` on the recorded integration branch in the primary checkout, verifies the bound ID/path and a one-path diff, commits only that task as `Blocked`, and pushes. After the operator accepts the unblock condition, the same exact-task operation restores `In Progress`. After verifying publication, the owner follows the applicable continuation path in `prime-claw-oversee-episode`. The dual-mode blocked skill selects durable ownership before prompt text; active version-2 ownership forces its persisted provider/task mode and never falls back to `.ralph/plans`.
 
 A Beads report or EXPERT conclusion is evidence, not approval. Current
 synchronized native status, not the older ownership observation, governs. The
@@ -581,8 +581,10 @@ work.
 
 Only after the operator or accepted evidence clears that recorded condition may
 one fresh proof cycle guard `blocked` to `in_progress`, append truthful clearance
-evidence, and publish once without force. `handoff_task_episode` then selects the
-same owner/resources and reads current native raw/transport/code/session facts;
+evidence, and publish once without force. After verifying publication, follow
+the applicable continuation path in `prime-claw-oversee-episode`. For ordinary
+handoff, `handoff_task_episode` selects the same owner/resources and reads
+current native raw/transport/code/session facts;
 it does not impose clean/pushed-code or paired publication-proof eligibility.
 It supplies exact previous/current raw views and revisions to
 both canonical prompts, then records only factual provider/task/code observations

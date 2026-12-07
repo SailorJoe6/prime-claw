@@ -137,7 +137,7 @@ def test_managed_conversation_guide_qualifies_version2_review_by_provider():
         "cleared operator or accepted evidence",
         "--if-status blocked",
         "with truthful clearance evidence",
-        "then `handoff_task_episode`",
+        "then continue under the appropriate path above.",
         "record only native/code observations",
         "Never write `ownership.json` directly in ordinary oversight or keep an artificial `in_progress` snapshot",
         "Custom `done` means completion; never map `closed` to canonical `Done`",
