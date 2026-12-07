@@ -122,7 +122,33 @@ an implementation order. Decide each finding against the actual task:
   authorize their own repair scope.
 
 
-Never steer through chat.
+### Resume work after a confirmed interruption
+
+When prior work demonstrably reached the exact owned Episode and then stopped,
+resume from its current checkpoint, not from the initial assignment. The owning
+Conversation checks the current task, checkpoint, and native session facts:
+confirm the same durable session and worktree/branch, account for prior task
+effects, and establish that the Episode and any descendants have no active or
+queued work that would conflict with resuming. An empty queue alone does not
+prove what was delivered or what ran.
+
+If the actual stop condition has cleared and the next step is already authorized
+and in scope, the owner may send a fresh, bounded resume instruction directly
+to that Episode via the supported conversation interface when canonical
+continuation does not fit. State the verified checkpoint and what to resume;
+do not reconstruct or resend the initial assignment, replay a canonical chain,
+retry an uncertain send, or allocate or rebind resources. This path is for a
+confirmed interruption after delivery, not for recovering an uncertain delivery
+or substituting raw execute for the managed execute-only procedure below.
+
+For a recorded native Blocked task, assess the recorded condition against the
+actual request. If it still blocks progress, do not send. If cleared, publish
+and verify truthful clearance and In Progress through the owner-native lifecycle
+below before sending, and ensure the Episode can read that current status.
+Already In Progress needs no status round trip. A message does not clear a
+blocker, override cancellation or a terminal state, or grant new scope or
+permission. Use existing authority and evidence; no new approval, receipt, or
+runtime mechanism is required.
 
 The remaining lifecycle and cleanup flow applies only to version 2 task-native ownership. Use ordinary Git and the selected provider's supported native CLI. Do not create lifecycle receipts or replay protocols.
 
@@ -268,7 +294,7 @@ case recovery require separate authority and loaded-generation proof.
 
 Only the owning Conversation publishes accepted blockers. Grandfathered Backlog uses exact-task code-DAG commits/pushes. Independent Backlog commits/pushes only the task path to `HEAD:refs/heads/prime-claw/tasks`, leaving code HEAD unchanged; synchronize the Conversation's own clone for publication, while handoff prepares only the Episode clone. Preserve unrelated bytes/index/history. Restore `In Progress` before continuation. Judge status, blocker/clearance notes and compatible advances from the relevant exact Backlog blobs and diffs. Independent status publication can supply `taskHistory.taskEvidence` at `publishedHead` and optional `taskHistory.previousTaskEvidence` at `baseHead`; use the exact branch-local task-only commits for equivalent comparisons. Treat a missing pre-edit checkpoint as unavailable, not a fresh tip or a required approval predicate. Judge eligibility and code publication separately in editable guidance. Record observations after admission.
 
-For Beads, current synchronized native status—not the older ownership observation—governs. Inspect exact bindings, raw task, native history, working set and publication ref under the consequence procedure above. Only current `in_progress` may receive one guarded `--if-status in_progress` status-plus-note update recording truthful blocker evidence and exact unblock condition; push once without force and verify `blocked` status/note inclusion in native history/publication. Already `blocked` is a no-op; other states or uncertainty stop without retry/force/raw writes. Only cleared operator or accepted evidence permits one guarded `--if-status blocked` update with truthful clearance evidence, one non-force `in_progress` publication, then `handoff_task_episode`. Never write `ownership.json` directly in ordinary oversight or keep an artificial `in_progress` snapshot; semantic meaning remains LLM judgment. Only the owning Conversation's targeted documented creation-recovery exception permits an edit: use its current registry lock, compare before editing the unchanged selected entry, preserve other owners, and reread afterwards. Episode/Expert roles gain no exception.
+For Beads, current synchronized native status—not the older ownership observation—governs. Inspect exact bindings, raw task, native history, working set and publication ref under the consequence procedure above. Only current `in_progress` may receive one guarded `--if-status in_progress` status-plus-note update recording truthful blocker evidence and exact unblock condition; push once without force and verify `blocked` status/note inclusion in native history/publication. Already `blocked` is a no-op; other states or uncertainty stop without retry/force/raw writes. Only cleared operator or accepted evidence permits one guarded `--if-status blocked` update with truthful clearance evidence, one non-force `in_progress` publication, then continue under the appropriate path above. Never write `ownership.json` directly in ordinary oversight or keep an artificial `in_progress` snapshot; semantic meaning remains LLM judgment. Only the owning Conversation's targeted documented creation-recovery exception permits an edit: use its current registry lock, compare before editing the unchanged selected entry, preserve other owners, and reread afterwards. Episode/Expert roles gain no exception.
 
 Beads terminals use native/Git; add no public status API, publisher, protocol, or classifier.
 

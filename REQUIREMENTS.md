@@ -387,6 +387,15 @@ uncertain second delivery remain distinct stopped cases without generic replay
 or chat steering. When public evidence cannot establish definite refusal, state
 the precise limit, not a safe resend of the old chain.
 
+When delivery is known and the exact owned Episode was interrupted, the owning
+Conversation may send a fresh, bounded instruction to resume already-authorized
+work from its current checkpoint if the actual stop condition has cleared and
+canonical continuation does not fit. Verify the same durable session and current
+work before sending; this is not assignment replay, an uncertain-send retry, or
+an expansion of authority. A native Blocked task requires truthful clearance and
+verified In Progress publication before resuming. Keep this decision in editable
+guidance, without a new approval or receipt mechanism.
+
 A separate version-2-only exception supports ONE NEW canonical execute-only
 continuation when the original handoff demonstrably completed and the following
 execute failed or remains historically unproved, or when both canonical prompts
