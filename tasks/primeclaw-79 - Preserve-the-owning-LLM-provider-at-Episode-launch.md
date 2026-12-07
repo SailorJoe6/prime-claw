@@ -4,11 +4,20 @@ title: Preserve the owning LLM provider at Episode launch
 status: In Progress
 assignee: []
 created_date: '2026-12-05 16:13'
-updated_date: '2026-12-07 15:36'
+updated_date: '2026-12-07 15:56'
 labels: []
 dependencies: []
 references:
   - src/prime-agent-plugin/extension-support/spec-episode.ts
+modified_files:
+  - .prime-claw/workflows/implement-task.md
+  - src/prime-agent-plugin/extension-support/spec-episode.ts
+  - src/prime-agent-plugin/extensions/reviewed-plan.ts
+  - src/prime-agent-plugin/workflows/implement-task.md
+  - tests/beads_task_episode_admission_extension.test.mjs
+  - tests/spec_episode_extension.test.mjs
+  - tests/task_episode_admission_extension.test.mjs
+  - tests/test_reviewed_plan_extension.py
 priority: p0
 type: bug
 ordinal: 163000
@@ -34,3 +43,9 @@ The OBT-4.19 owner reported that task-native Episode launch from an openai-codex
 2. Verify the effective provider of the exact bound session before delivering canonical execute once. If the supported launch cannot select or confirm the requested provider, or reports a different one, report the requested and observed route (or why it was unavailable) without delivering execute. Check the local daemon path as well: it already forwards the owner model, so change it only where the contract is not met.
 3. Add focused Docker regression coverage for matching provider, unavailable or mismatched provider with zero execute deliveries, and preserved single delivery on the supported task-native path. Record source/runtime evidence without using OBT-4.19 or credentials. Run the prescribed Docker Tier 1 checks, publish the exact candidate and native task evidence, obtain independent review, and stop before merge or activation.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implementation candidate 539c8e0c903a293834da32944ce79c85bf629a8e on JLanders/primeclaw-79-provider-inheritance (base 08adc807), independent review and final Docker validation pending. Exact Orca 1.4.293 offline probe observed a prompt-free owned terminal and saved session with the requested fixture LLM provider, then one admitted native assignment; unavailable fixture provider did not start a session. No live OBT-4.19 or activation.
+<!-- SECTION:NOTES:END -->
