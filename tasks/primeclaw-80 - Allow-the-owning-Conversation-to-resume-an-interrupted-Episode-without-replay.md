@@ -4,7 +4,7 @@ title: Allow the owning Conversation to resume an interrupted Episode without re
 status: In Progress
 assignee: []
 created_date: '2026-12-05T17:26:00Z'
-updated_date: '2026-12-07 15:13'
+updated_date: '2026-12-07 15:16'
 labels: []
 dependencies: []
 references:
@@ -14,6 +14,10 @@ modified_files:
   - src/prime-agent-plugin/skills/prime-claw-oversee-episode/SKILL.md
   - .agents/skills/blocked/SKILL.md
   - REQUIREMENTS.md
+  - src/prime-agent-plugin/skills/project-templates/blocked.md
+  - docs/conversation-driven-episode-oversight.md
+  - tests/test_oversee_episode_skill.py
+  - tests/test_blocked_skill.py
 priority: p1
 type: bug
 ordinal: 164000
