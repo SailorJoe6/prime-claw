@@ -1,10 +1,10 @@
 ---
 id: PRIMECLAW-79
 title: Preserve the owning LLM provider at Episode launch
-status: In Planning
+status: In Progress
 assignee: []
 created_date: '2026-12-05 16:13'
-updated_date: '2026-12-07 15:10'
+updated_date: '2026-12-07 15:36'
 labels: []
 dependencies: []
 references:
