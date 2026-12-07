@@ -4,7 +4,7 @@ title: Allow the owning Conversation to resume an interrupted Episode without re
 status: In Progress
 assignee: []
 created_date: '2026-12-05T17:26:00Z'
-updated_date: '2026-12-07 15:09'
+updated_date: '2026-12-07 15:13'
 labels: []
 dependencies: []
 references:
@@ -31,7 +31,20 @@ Keep the decision in editable workflow guidance. Distinguish a fresh, bounded in
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Editable guidance allows the owning Conversation to give its exact existing Episode a fresh in-scope resume instruction when already authorized and the actual stop condition is cleared, including when canonical continuation is not appropriate.
-- [ ] #2 On a recorded native Blocked task, the owner checks the actual stop condition and follows native lifecycle guidance before resuming; a chat message does not bypass a blocker, grant new scope, replay the initial assignment, or retry an uncertain send.
-- [ ] #3 Demonstrate the distinction with a disposable or documented walkthrough of the interrupted-after-delivery case; do not use the live OBT-4.19 Episode.
+- [x] #1 Editable guidance allows the owning Conversation to give its exact existing Episode a fresh in-scope resume instruction when already authorized and the actual stop condition is cleared, including when canonical continuation is not appropriate.
+- [x] #2 On a recorded native Blocked task, the owner checks the actual stop condition and follows native lifecycle guidance before resuming; a chat message does not bypass a blocker, grant new scope, replay the initial assignment, or retry an uncertain send.
+- [x] #3 Demonstrate the distinction with a disposable or documented walkthrough of the interrupted-after-delivery case; do not use the live OBT-4.19 Episode.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Direct guidance-only candidate: JLanders/primeclaw-80-resume-without-replay at d68fe76a521a7715cd10290a5eb507b6e5075d8b (remote tip verified). No runtime, approval, or receipt mechanism added.
+
+Documented walkthrough (fictional Episode; no live dispatch):
+1. The initial execute demonstrably reached the Episode. It stopped after orientation. Native observations identify the same durable session and worktree, account for prior effects, and show no conflicting work in the Episode or its descendants. The route is corrected in place. There was no canonical handoff chain to continue.
+2. If the published ticket still records an actual blocker, the owner sends nothing. Once cleared, only the owner publishes truthful clearance and verifies In Progress and its availability to the Episode. If already In Progress, no status round trip is needed.
+3. With the same scope already authorized, the owner can say: “Resume at the verified orientation checkpoint and take the next agreed implementation step.” This is not the original assignment or a raw execute workaround. If delivery is uncertain, effects are unaccounted for, work conflicts, or cancellation stands, this direct-resume path is not available.
+
+Validation: git diff --check passed; Docker Tier 1 source-mode scripts/test-tier1.sh --probe passed (isolated plugin apply/check, offline RPC, teardown). Candidate worktree evidence: .test-results/20261207T151043Z-70164-7897361b/tier1/manifest.json and source-build.json. Verified upstream cwd-fix-v0.9.8-r1 at a1faacd53ac4473a75de1d434afaf50945c2f647. No live OBT-4.19 interaction; no merge, activation, or restart. In Progress pending integration review/approval.
+<!-- SECTION:NOTES:END -->
