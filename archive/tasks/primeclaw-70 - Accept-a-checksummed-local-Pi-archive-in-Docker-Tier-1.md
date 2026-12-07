@@ -3,8 +3,8 @@ id: PRIMECLAW-70
 title: Accept a checksummed local Pi archive in Docker Tier 1
 status: In Progress
 assignee: []
-created_date: '2026-11-24 06:56'
-updated_date: '2026-11-24 07:14'
+created_date: 2026-11-24 06:56
+updated_date: '2026-12-07T01:16:00Z'
 labels: []
 dependencies: []
 references:
@@ -53,3 +53,9 @@ Review revision `7437f719353f694bdea8308d6d0ce78ef1e7bcaf` (same review branch) 
 
 Exact revision evidence: [('20261124T071230Z-94269-4b7b3b98', 'adcef0cb336d6e54f3c9e68b03a1dd7dbb394dbf17ada4754a1d896112be2a34', 'pi-archive', 'passed', True, True, 8, True), ('20261124T071244Z-95188-ff66866b', '51a3b120c117c3a4d01c23d7c116ea9dd4f105555aaf4cfd569d8f813ed9c55f', 'pi-archive', 'failed', True, True, 7, True), ('20261124T071249Z-95573-79b72788', '4d44c31e1d5449fe6e068f092c1c9f09f12c4e8289d9bd0420f5ac10ca714f60', 'source', 'passed', True, True, 14, True)]. Benign dynamically linked ARM64 C++ fixture used interpreter /lib/ld-musl-aarch64.so.1 and loaded libstdc++.so.6, libgcc_s.so.1 and libc.musl-aarch64.so.1. Version and artifact both recorded 0.10.2.2; executable SHA-256 65b412d025d15dd5aeb5487f0a1623bf331dc706aee4bef8233a9a14add5c00e. Wrong checksum stopped before install/apply/probe. Source launcher-meta bridge passed from copied .env.example with only SOURCE selected. Focused tests 139 passed, 87 subtests passed. All 29 Docker evidence files verified against manifest hashes, and offline runs tore down cleanly. No real Pi archive execution, merge, activation or PAPI-61 lifecycle change. In Progress on review hold.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Superseded by the Pi release qualification work. PAPI-61 recorded Prime Claw Tier 1 discovery against an exact Pi archive, and PAPI-68 completed release qualification. The separate Prime Claw probe is not required. Candidate 4ed96f720d799f3da4aebcab8eb845448017f70c remains published on JLanders/primeclaw-70-tier1-pi-archive and unmerged. Archived at the operator’s direction without marking Done or checking acceptance criteria.
+<!-- SECTION:FINAL_SUMMARY:END -->
