@@ -1,10 +1,10 @@
 ---
 id: PRIMECLAW-80
 title: Allow the owning Conversation to resume an interrupted Episode without replay
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-05T17:26:00Z'
-updated_date: '2026-12-07 15:20'
+updated_date: '2026-12-07 15:37'
 labels: []
 dependencies: []
 references:
