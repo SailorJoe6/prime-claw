@@ -4,7 +4,7 @@ title: Allow the owning Conversation to resume an interrupted Episode without re
 status: In Progress
 assignee: []
 created_date: '2026-12-05T17:26:00Z'
-updated_date: '2026-12-07 15:16'
+updated_date: '2026-12-07 15:20'
 labels: []
 dependencies: []
 references:
@@ -51,4 +51,8 @@ Documented walkthrough (fictional Episode; no live dispatch):
 3. With the same scope already authorized, the owner can say: “Resume at the verified orientation checkpoint and take the next agreed implementation step.” This is not the original assignment or a raw execute workaround. If delivery is uncertain, effects are unaccounted for, work conflicts, or cancellation stands, this direct-resume path is not available.
 
 Validation: git diff --check passed; Docker Tier 1 source-mode scripts/test-tier1.sh --probe passed (isolated plugin apply/check, offline RPC, teardown). Candidate worktree evidence: .test-results/20261207T151043Z-70164-7897361b/tier1/manifest.json and source-build.json. Verified upstream cwd-fix-v0.9.8-r1 at a1faacd53ac4473a75de1d434afaf50945c2f647. No live OBT-4.19 interaction; no merge, activation, or restart. In Progress pending integration review/approval.
+
+Review revision (supersedes previous candidate SHA): 08adc8072983af6cf7486b92a0ddad9b41182d6a on JLanders/primeclaw-80-resume-without-replay, verified against origin. Shipped blocked template now matches the project blocked skill for both providers. Aligned the oversight documentation and updated obsolete focused assertions. No mechanism or requirement added in this revision.
+
+Exact clean SHA verified in Tier 1 repository provenance. Docker Tier 1 source-mode scripts/test-tier1.sh --probe passed, including offline RPC and teardown. Evidence: .test-results/20261207T151650Z-95848-c6598b96/tier1/manifest.json and repository.json. Offline Docker python3 -m pytest -q -p no:cacheprovider tests/test_oversee_episode_skill.py tests/test_blocked_skill.py: 16 passed. Template parity and git diff --check passed. Integration/merge and activation remain on hold. No live Episode action.
 <!-- SECTION:NOTES:END -->
