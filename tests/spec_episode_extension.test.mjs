@@ -110,10 +110,11 @@ function harness(options = {}) {
   const published = { activeSessionId: "route", sessionId: "episode", sessionFile: join(disk.root, "episode.jsonl") };
   let listCount = 0;
   const session = { ...published, cwd: disk.worktree, sessionName: "alpha-episode", isSessionActive: false, isStreaming: false, isCompacting: false, queuedCount: 0 };
+  let freshWorktree;
   const publisher = {
     async list() { listCount += 1; return options.list ? options.list(listCount, session) : (listCount === 1 ? [] : [session]); },
-    async getState() { return { ...session, isBashRunning: false, isRunningTools: false, hasRunningRlmChildren: false, unfinishedActionCount: 0, sessionActions: { queuedCount: 0, steering: [], followUps: [], active: null } }; },
-    async createFresh(args) { calls.push(["fresh", args]); await args.onAllocated?.({ sessionId: published.sessionId, sessionFile: published.sessionFile }); return published; },
+    async getState() { return { ...session, cwd: freshWorktree ?? session.cwd, model: { provider: "provider" }, isBashRunning: false, isRunningTools: false, hasRunningRlmChildren: false, unfinishedActionCount: 0, sessionActions: { queuedCount: 0, steering: [], followUps: [], active: null } }; },
+    async createFresh(args) { calls.push(["fresh", args]); if (options.record?.version === 2) freshWorktree = args.worktree; await args.onAllocated?.({ sessionId: published.sessionId, sessionFile: published.sessionFile }); return published; },
     async reopen(args) { calls.push(["reopen", args]); return published; },
     async deliverExecute(_route, prompt) { calls.push(["execute", prompt]); },
     async deliverHandoff(_route, handoff, execute, onHandoffAdmitted) {
@@ -129,6 +130,7 @@ function harness(options = {}) {
     async listReadySetups() { calls.push(["setups"]); if (options.unavailable) throw new OrcaUnavailableError("missing"); return options.setups ?? [localSetup]; },
     async createWorktree(args) { calls.push(["orca-create", args]); if (options.createError) throw options.createError; return wt; },
     async showWorktree() { calls.push(["orca-show"]); return wt; },
+    async launchTaskTerminal(args) { calls.push(["task-terminal", args]); return "terminal"; },
     async createLaunchAutomation(args) { calls.push(["auto-create", args]); if (options.autoCreateError) throw options.autoCreateError; return "automation"; },
     async runAutomation(id) { calls.push(["auto-run", id]); if (options.runError) throw options.runError; return "run"; },
     async removeAutomation(id) { calls.push(["auto-remove", id]); if (options.removeError) throw options.removeError; },
@@ -3345,7 +3347,7 @@ test("session binding failure retains uncertain resources and permits owner-requ
 test("task Episode startup times out after allocating a real worktree", async (t) => {
   await t.test("recovers the exact operation and observes the active binding without replay", (t) => failedTaskStartupFixture(t, false));
   await t.test("retires the exact unbound allocation before a fresh startup", (t) => failedTaskStartupFixture(t, true));
-  await t.test("retires only the quiescent unbound allocation with historical delivery unknown",
+  await t.test("retires only the quiescent unbound allocation with candidate launch outcome unknown",
     (t) => failedTaskStartupFixture(t, true, { cleanupOnly: true }));
 });
 
@@ -3358,7 +3360,7 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
     operationId: "foreign-operation", worktree: foreignPath, branch: "episode/foreign", baseRef, head: baseRef });
   f.ownership.write(f.root, foreign);
   const placement = { ...setup(), path: f.root };
-  const native = { sessions: [{ sessionId: "foreign-session", cwd: foreignPath }], terminals: [], launches: [], runs: [], removed: [], assignments: [] };
+  const native = { sessions: [{ sessionId: "foreign-session", cwd: foreignPath }], terminals: [], launches: [], assignments: [], startup: [] };
   let worktree, allocations = 0;
   const orca = {
     async listReadySetups() { return [placement]; },
@@ -3372,43 +3374,22 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
         head: f.git(path, "rev-parse", "HEAD"), projectSetupId: placement.id };
     },
     async showWorktree(id) { assert.equal(id, worktree.id); return worktree; },
-    async createLaunchAutomation(launch) {
+    async launchTaskTerminal(launch) {
       assert.equal(launch.worktreeId, worktree.id);
+      assert.deepEqual(launch.model, f.ctx.model);
+      assert.equal(Object.hasOwn(launch, "prompt"), false);
       native.launches.push(launch);
-      return native.launches.length === 1 ? "failed-launch" : "recovery-launch";
-    },
-    async runAutomation(id) {
-      if (id === "failed-launch") {
-        native.runs.push("failed-run");
-        if (cleanupOnly) {
-          native.launcher = { id, worktreeId: worktree.id, enabled: false };
-          native.failedRun = { id: "failed-run", automationId: id, worktreeId: worktree.id,
-            status: "dispatch_failed", reason: "watchTimedOut", pending: false,
-            delivery: "unknown", terminalSnapshot: { handle: "timed-out-terminal" } };
-        }
-        return "failed-run";
+      if (native.launches.length === 1) {
+        if (cleanupOnly) throw new OrcaMutationUncertainError("candidate launch", "lost reply");
+        return "timed-out-terminal";
       }
-      assert.equal(id, "recovery-launch");
-      native.runs.push("recovery-run");
+      native.startup.push("launch");
       const sessionFile = join(f.dir, "recovered-session.jsonl");
-      const assignment = native.launches.at(-1).prompt;
-      writeFileSync(sessionFile, [
-        { type: "session", id: "recovered-session", cwd: worktree.path },
-        { type: "message", message: { role: "user", content: assignment } },
-      ].map((row) => JSON.stringify(row)).join("\n") + "\n");
-      native.assignments.push(assignment);
+      writeFileSync(sessionFile, JSON.stringify({ type: "session", id: "recovered-session", cwd: worktree.path }) + "\n");
       native.sessions.push({ sessionId: "recovered-session", activeSessionId: "recovered-route", sessionFile, cwd: worktree.path });
       native.terminals.push({ handle: "recovered-terminal", worktreeId: worktree.id, worktreePath: worktree.path,
         agentIdentity: "prime-agent", visible: true, connected: true, writable: true, tabId: "tab", leafId: "leaf" });
-      if (!retire) native.terminals.push({ handle: "owned-launch-shell", worktreeId: worktree.id, worktreePath: worktree.path });
-      return "recovery-run";
-    },
-    async removeAutomation(id) {
-      if (cleanupOnly) {
-        assert.equal(native.launcher?.id, id);
-        delete native.launcher;
-      }
-      native.removed.push(id);
+      return "recovered-terminal";
     },
     async listTerminals(id) { assert.equal(id, worktree.id); return native.terminals; },
     async readTerminalScreen(handle) { assert.equal(handle, "recovered-terminal"); return { source: "screen", text: "← manage" }; },
@@ -3416,10 +3397,17 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
   const publisher = {
     async list() { return native.sessions; },
     async createFresh() { assert.fail("Orca, not the publisher, is responsible for initial launch"); },
-    async deliverExecute() { assert.fail("binding must not send another assignment"); },
+    async deliverExecute(route, prompt) {
+      assert.equal(route, "recovered-route");
+      native.startup.push("execute");
+      native.assignments.push(prompt);
+      appendFileSync(native.sessions.find((session) => session.activeSessionId === route).sessionFile,
+        JSON.stringify({ type: "message", message: { role: "user", content: prompt } }) + "\n");
+    },
     async getState(route) {
       assert.equal(route, "recovered-route");
-      return native.sessions.find((session) => session.activeSessionId === route);
+      native.startup.push("get-state");
+      return { ...native.sessions.find((session) => session.activeSessionId === route), model: { provider: "test" } };
     },
     async getMessages(route) {
       assert.equal(route, "recovered-route");
@@ -3429,10 +3417,10 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
     close() {},
   };
   const dependencies = { ...f.dependencies, orca, publisher, bindingAttempts: 1, wait: async () => {} };
-  // The simulated Orca run returns an ID but never attaches a terminal or creates a
-  // Prime Agent session. Allocation, publication, and the bounded bind loop are real.
+  // The candidate never becomes visible. In the cleanup-only case even its launch acknowledgement is lost.
+  const failure = cleanupOnly ? /lost reply/ : /did not expose a bindable Episode on requested LLM provider test/;
   await assert.rejects(createTaskEpisode(f.taskId, "failed-start", f.ctx, dependencies,
-    { engine: "orca", projectSetupId: placement.id }), /Timed out binding the fresh Prime Agent session/);
+    { engine: "orca", projectSetupId: placement.id }), failure);
   const failed = f.diskRecord();
   assert.deepEqual(failed, f.record);
   assert.equal(failed.ownerSessionId, f.ctx.sessionManager.getSessionId());
@@ -3443,10 +3431,10 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
   assert.equal(f.git(failed.worktree, "rev-parse", "HEAD"), baseRef);
   assert.equal(f.git(failed.worktree, "branch", "--show-current"), failed.branch);
   assert.equal(failed.status, "uncertain");
-  assert.match(failed.uncertaintyReason, /Timed out binding/);
-  assert.equal(failed.launchAutomationName, `prime-claw-launch-${failed.operationId}`);
-  assert.equal(failed.launchAutomationId, "failed-launch");
-  assert.equal(failed.launchRunId, "failed-run");
+  assert.match(failed.uncertaintyReason, failure);
+  assert.equal(failed.terminalHandle, cleanupOnly ? undefined : "timed-out-terminal");
+  assert.equal(failed.launchAutomationId, undefined);
+  assert.equal(failed.launchRunId, undefined);
   assert.equal(failed.episodeId, undefined);
   assert.equal(failed.episodeSessionFile, undefined);
   assert.equal(failed.episodeActiveSessionId, undefined);
@@ -3457,7 +3445,6 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
     { operationId: failed.operationId, sessionId: "missing-session" }), /session binding is unavailable/);
   assert.deepEqual(f.diskRecord(), failed);
   assert.equal(native.launches.length, 1);
-  assert.deepEqual(native.runs, [failed.launchRunId]);
   assert.deepEqual(native.assignments, []);
   await assert.rejects(createTaskEpisode(f.taskId, "wrong-operation", f.ctx, dependencies,
     { operationId: foreign.operationId }), /does not match the owned operation/);
@@ -3472,8 +3459,7 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
   assert.deepEqual(f.diskRecord(), failed);
   assert.equal(native.launches.length, 1);
 
-  // Only the relaunch scenario assumes nondelivery. Cleanup-only models a
-  // separate owner decision based on current safety, not historical delivery.
+  // Cleanup relies on current native absence, not certainty about the failed startup.
   const freshOperation = "fresh-fixture-operation";
   if (retire) {
     let removeError;
@@ -3512,23 +3498,10 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
     assert.equal(removedWorktrees, 0);
     assert.deepEqual(f.diskRecord(), failed);
 
-    // Account for the failed run and retire its exact disabled automation via
-    // the simulated native surface. Finalization is not a launch/retry action.
-    assert.deepEqual(native.runs, [failed.launchRunId]);
     const taskBeforeCleanup = f.view();
     const taskHeadBeforeCleanup = f.remoteHead(TASK_HISTORY_REF);
-    const retainedRun = cleanupOnly ? structuredClone(native.failedRun) : undefined;
-    if (cleanupOnly) {
-      assert.deepEqual(native.launcher, { id: failed.launchAutomationId,
-        worktreeId: failed.worktreeId, enabled: false });
-      assert.deepEqual(retainedRun, { id: failed.launchRunId, automationId: failed.launchAutomationId,
-        worktreeId: failed.worktreeId, status: "dispatch_failed", reason: "watchTimedOut",
-        pending: false, delivery: "unknown", terminalSnapshot: { handle: "timed-out-terminal" } });
-      assert.ok(!(await publisher.list()).some((session) => session.cwd === failed.worktree));
-      assert.deepEqual(await orca.listTerminals(failed.worktreeId), []);
-    }
-    await orca.removeAutomation(failed.launchAutomationId);
-    if (cleanupOnly) assert.equal(native.launcher, undefined, "the exact launcher can no longer run");
+    assert.ok(!(await publisher.list()).some((session) => session.cwd === failed.worktree));
+    assert.deepEqual(await orca.listTerminals(failed.worktreeId), []);
     removeError = "fixture Orca worktree removal refused";
     await assert.rejects(finalize(), /fixture Orca worktree removal refused/);
     assert.deepEqual(f.diskRecord(), failed, "incomplete cleanup must retain the owner slot");
@@ -3544,12 +3517,9 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
     assert.deepEqual(native.assignments, []);
     assert.deepEqual(native.sessions, [{ sessionId: "foreign-session", cwd: foreignPath }]);
     if (cleanupOnly) {
-      assert.deepEqual(native.failedRun, retainedRun, "retain native history including unknown delivery");
       assert.equal(allocations, 1, "no fresh worktree allocation");
-      assert.equal(native.launches.length, 1, "no new launcher");
-      assert.deepEqual(native.runs, [failed.launchRunId], "no run or replay during cleanup");
-      assert.deepEqual(native.removed, [failed.launchAutomationId]);
-      assert.deepEqual(f.view(), taskBeforeCleanup, "no task mutation or retrospective nondelivery claim");
+      assert.equal(native.launches.length, 1, "no new candidate terminal");
+      assert.deepEqual(f.view(), taskBeforeCleanup, "no task mutation or retrospective launch claim");
       assert.equal(f.remoteHead(TASK_HISTORY_REF), taskHeadBeforeCleanup);
       const registry = JSON.parse(readFileSync(join(f.root, ".prime-claw", "ownership.json"), "utf8"));
       assert.deepEqual(registry.owners, { [foreign.ownerSessionId]: foreign });
@@ -3572,7 +3542,7 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
     else assert.equal(current[key], failed[key], key);
   }
   if (retire) assert.equal(current.operationId, freshOperation);
-  assert.equal(native.launches[0].name, failed.launchAutomationName);
+  assert.equal(native.launches[0].worktreeId, failed.worktreeId);
   assert.equal(current.episodeId, "recovered-session");
   assert.equal(current.episodeActiveSessionId, "recovered-route");
   assert.equal(current.terminalHandle, "recovered-terminal");
@@ -3583,9 +3553,8 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
   assert.equal(rows[1].message.content, native.assignments[0]);
   assert.ok(native.assignments[0].includes(`<operator-episode-task>\n${f.taskId}\n</operator-episode-task>`));
   assert.equal(native.launches.length, 2);
-  assert.notEqual(native.launches[1].name, native.launches[0].name);
-  assert.deepEqual(native.runs, ["failed-run", "recovery-run"]);
-  assert.deepEqual(native.removed, retire ? ["failed-launch", "recovery-launch"] : ["recovery-launch"]);
+  assert.equal(native.launches[1].worktreeId, current.worktreeId);
+  assert.deepEqual(native.startup, ["launch", "get-state", "execute"]);
   assert.equal(f.git(current.worktree, "rev-parse", "HEAD"), baseRef);
   assert.equal(f.git(current.worktree, "branch", "--show-current"), current.branch);
   assert.equal(f.view().status, "In Progress");
@@ -3593,7 +3562,7 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
     retire ? { ...dependencies, ownership: undefined } : dependencies,
     { operationId: current.operationId, sessionId: current.episodeId });
   if (!retire) {
-    assert.deepEqual(current.terminalHandles, ["owned-launch-shell", "recovered-terminal"]);
+    assert.deepEqual(current.terminalHandles, ["recovered-terminal"]);
     const primaryIndex = native.terminals.findIndex((terminal) => terminal.handle === current.terminalHandle);
     const primary = native.terminals[primaryIndex];
     native.terminals[primaryIndex] = { ...primary, handle: "replacement-primary" };
@@ -3730,10 +3699,15 @@ test("reserved task allocates a local worktree from the status commit and assign
   assert.doesNotMatch(execute[1], /exact owning Conversation registry key|never substitute the current session ID/);
 });
 
-test("reserved task allocates through exact Orca placement without bundle promotion", async () => {
+test("reserved task allocates through exact Orca placement and proves provider before one execute", async () => {
   const f = harness({ record: taskReservation({ engine: "orca", projectSetupId: "setup-local" }) });
   f.ctx.sessionManager.getHeader = () => ({ rlmDepth: 3 });
   bindTaskOrcaHead(f);
+  const getState = f.publisher.getState;
+  f.publisher.getState = async (route) => {
+    f.calls.push(["get-state", route]);
+    return getState(route);
+  };
   f.orca.listTerminals = async () => [
     { handle: "fallback", connected: true, writable: true, agentIdentity: "shell", worktreeId: f.wt.id, worktreePath: f.wt.path, visible: true },
     { handle: "terminal", connected: true, writable: true, agentIdentity: "prime-agent", worktreeId: f.wt.id, worktreePath: f.wt.path, tabId: "tab", leafId: "leaf", visible: true },
@@ -3743,18 +3717,42 @@ test("reserved task allocates through exact Orca placement without bundle promot
   assert.equal(result.engine, "orca");
   assert.equal(result.status, "active");
   assert.equal(result.head, TASK_BASE);
-  assert.deepEqual(result.terminalHandles, ["fallback", "terminal"]);
+  assert.deepEqual(result.terminalHandles, ["terminal"], "inventory alone does not establish terminal ownership");
   const names = f.calls.map((call) => call[0]);
   assert.ok(names.indexOf("ownership") < names.indexOf("orca-create"));
-  assert.equal(names.includes("promote"), false);
-  assert.equal(names.includes("commit"), false);
-  assert.equal(names.includes("fresh"), false);
-  assert.equal(names.includes("execute"), false);
-  assert.deepEqual(names.filter((name) => name === "auto-run"), ["auto-run"]);
-  const automation = f.calls.find((call) => call[0] === "auto-create")[1];
-  assert.match(automation.prompt, /<operator-episode-task>\s*PRIMECLAW-10\.38\s*<\/operator-episode-task>/);
-  assert.match(automation.prompt, /<operator-episode-owner-session>\s*owner\s*<\/operator-episode-owner-session>/);
+  assert.deepEqual(f.calls.filter(([name]) => name === "task-terminal"), [
+    ["task-terminal", { worktreeId: f.wt.id, model: f.ctx.model, routingEnvironmentId: undefined }],
+  ]);
+  assert.deepEqual(f.calls.filter(([name]) => name === "get-state"), [["get-state", "route"]]);
+  assert.ok(names.indexOf("task-terminal") < names.indexOf("get-state"));
+  assert.ok(names.indexOf("get-state") < names.indexOf("execute"));
+  assert.equal(names.some((name) => ["promote", "commit", "fresh", "auto-create", "auto-run", "auto-remove", "handoff"].includes(name)), false);
+  const assignments = f.calls.filter(([name]) => name === "execute");
+  assert.equal(assignments.length, 1);
+  assert.match(assignments[0][1], /<operator-episode-task>\s*PRIMECLAW-10\.38\s*<\/operator-episode-task>/);
+  assert.match(assignments[0][1], /<operator-episode-owner-session>\s*owner\s*<\/operator-episode-owner-session>/);
 });
+
+for (const [observed, detail] of [[{ provider: "different-provider" }, "different-provider"], [undefined, "unavailable"]]) {
+  test(`task Orca allocation stops without execute when native provider is ${detail}`, async (t) => {
+    const f = harness({ record: taskReservation({ engine: "orca", projectSetupId: "setup-local" }) });
+    t.after(() => rmSync(f.root, { recursive: true, force: true }));
+    bindTaskOrcaHead(f);
+    const getState = f.publisher.getState;
+    f.publisher.getState = async (route) => ({ ...await getState(route), model: observed });
+    await assert.rejects(allocateReservedTaskEpisode("PRIMECLAW-10.38", f.ctx, f.deps), {
+      message: new RegExp(`requested provider, observed ${detail}; initial execute was not sent`),
+    });
+    const failed = structuredClone(f.record);
+    assert.equal(failed.status, "uncertain");
+    assert.equal(failed.terminalHandle, "terminal");
+    assert.equal(failed.episodeId, "episode");
+    await assert.rejects(allocateReservedTaskEpisode("PRIMECLAW-10.38", f.ctx, f.deps), /ownership is uncertain/);
+    assert.deepEqual(f.record, failed);
+    assert.equal(f.calls.filter(([name]) => name === "task-terminal").length, 1);
+    assert.equal(f.calls.some(([name]) => ["execute", "fresh", "auto-create", "auto-run"].includes(name)), false);
+  });
+}
 
 
 test("missing reserved Orca setup becomes uncertain without resource creation", async () => {
@@ -3764,7 +3762,7 @@ test("missing reserved Orca setup becomes uncertain without resource creation", 
     /no longer ready/,
   );
   assert.equal(f.record.status, "uncertain");
-  assert.equal(f.calls.some((call) => ["orca-create", "auto-create", "auto-run", "fresh", "execute"].includes(call[0])), false);
+  assert.equal(f.calls.some((call) => ["orca-create", "task-terminal", "auto-create", "auto-run", "fresh", "execute"].includes(call[0])), false);
 });
 
 test("active task-native allocation replay retains a non-main target and exact base after that target advances", async () => {
@@ -3783,13 +3781,13 @@ test("active task-native allocation replay retains a non-main target and exact b
   assert.equal(result.reused, true);
   assert.deepEqual(f.record, initial);
   assert.equal(f.git.branch(f.root), TASK_INTEGRATION_BRANCH);
-  assert.equal(f.calls.some((call) => ["orca-create", "local-create", "auto-create", "auto-run", "fresh", "execute"].includes(call[0])), false);
+  assert.equal(f.calls.some((call) => ["orca-create", "local-create", "task-terminal", "auto-create", "auto-run", "fresh", "execute"].includes(call[0])), false);
   assert.equal(f.calls.some((call) => call[0] === "orca-show"), true);
   bindTaskIntegrationBranch(f, "main");
   f.calls.length = 0;
   await assert.rejects(allocateReservedTaskEpisode("PRIMECLAW-10.38", f.ctx, f.deps), /integration branch|integration target/);
   assert.deepEqual(f.record, initial);
-  assert.equal(f.calls.some(([kind]) => ["ownership", "orca-create", "local-create", "auto-create", "auto-run", "fresh", "execute", "reopen"].includes(kind)), false);
+  assert.equal(f.calls.some(([kind]) => ["ownership", "orca-create", "local-create", "task-terminal", "auto-create", "auto-run", "fresh", "execute", "reopen"].includes(kind)), false);
 });
 
 
@@ -3811,7 +3809,7 @@ test("active task-native replay reopens the exact durable session without reques
   assert.equal(result.reused, true);
   const reopen = f.calls.find((call) => call[0] === "reopen");
   assert.deepEqual({ ...reopen[1], model: undefined }, { sessionId: "episode", sessionFile: join(f.root, "episode.jsonl"), worktree: f.worktree, model: undefined });
-  assert.equal(f.calls.some((call) => ["orca-create", "auto-create", "auto-run", "execute"].includes(call[0])), false);
+  assert.equal(f.calls.some((call) => ["orca-create", "task-terminal", "auto-create", "auto-run", "execute"].includes(call[0])), false);
 });
 
 
@@ -3883,7 +3881,7 @@ test("active task-native replay rejects the durable session in a foreign checkou
     allocateReservedTaskEpisode("PRIMECLAW-10.38", f.ctx, f.deps),
     /not rooted at the owned worktree/,
   );
-  assert.equal(f.calls.some((call) => ["reopen", "orca-create", "auto-create", "auto-run", "fresh", "execute"].includes(call[0])), false);
+  assert.equal(f.calls.some((call) => ["reopen", "orca-create", "task-terminal", "auto-create", "auto-run", "fresh", "execute"].includes(call[0])), false);
 });
 
 test("task-native allocation rejects mismatched ownership before resource mutation", async () => {
@@ -3908,7 +3906,7 @@ test("task-native fresh allocation refuses a different integration target before
   const original = structuredClone(f.record);
   await assert.rejects(allocateReservedTaskEpisode("PRIMECLAW-10.38", f.ctx, f.deps), /integration branch|integration target/);
   assert.deepEqual(f.record, original);
-  assert.equal(f.calls.some(([kind]) => ["ownership", "orca-create", "local-create", "auto-create", "auto-run", "fresh", "execute"].includes(kind)), false);
+  assert.equal(f.calls.some(([kind]) => ["ownership", "orca-create", "local-create", "task-terminal", "auto-create", "auto-run", "fresh", "execute"].includes(kind)), false);
 });
 
 test("same-target code advancement preserves the reserved allocation base without frozen-head approval", async () => {
@@ -4014,12 +4012,15 @@ function allocatedPreSessionFixture({ missingPrior = false, oversized = false } 
   const terminal = { handle: "terminal", connected: true, writable: true, agentIdentity: "prime-agent",
     worktreeId: f.wt.id, worktreePath: f.worktree, tabId: "tab", leafId: "leaf", visible: true };
   f.launched = false;
-  f.orca.runAutomation = async (id) => { f.calls.push(["auto-run", id]); f.launched = true; return "run"; };
+  f.orca.launchTaskTerminal = async (args) => { f.calls.push(["task-terminal", args]); f.launched = true; return terminal.handle; };
   f.orca.listTerminals = async () => f.launched ? [terminal]
     : [{ ...terminal, handle: "shell", agentIdentity: undefined }];
   const session = { sessionId: "original-episode", activeSessionId: "original-route", sessionFile: join(f.root, "original.jsonl"), cwd: f.worktree };
   f.publisher.list = async () => f.launched ? [session] : [];
-  f.publisher.getState = async () => ({ ...session, sessionActions: { queuedCount: 0, followUps: [] } });
+  f.publisher.getState = async (route) => {
+    f.calls.push(["get-state", route]);
+    return { ...session, model: { provider: "provider" }, sessionActions: { queuedCount: 0, followUps: [] } };
+  };
   f.publisher.getMessages = async () => [{ role: "user", content: [{ type: "text", text: "ORIGINAL EXECUTE ASSIGNMENT" }], source: "extension" }];
   const tools = new Map();
   createReviewedPlanExtension({ ...f.deps, placementResolver: async () => assert.fail("no placement reselection"),
@@ -4061,14 +4062,15 @@ test("registered existing-operation continuation proves oversized legacy Backlog
   for (const key of ["ownerSessionId", "provider", "taskId", "taskPath", "operationId", "baseRef", "engine", "projectSetupId", "worktreeName", "worktreeId", "worktreeIdentity", "worktree", "branch", "head"])
     assert.equal(result.details[key], f.original[key], key);
   assert.equal(result.details.episodeId, f.session.sessionId);
-  assert.match(result.content[0].text, /Observed an Orca launch run and bound durable session .* and terminal .*Binding does not establish initial execute assignment admission/);
-  assert.doesNotMatch(result.content[0].text, /One fixed execute assignment was admitted/);
-  assert.equal(f.calls.filter(([name]) => name === "auto-run").length, 1);
+  assert.match(result.content[0].text, /One fixed execute assignment was admitted/);
+  assert.deepEqual(f.calls.filter(([name]) => ["task-terminal", "get-state", "execute"].includes(name)).map(([name]) => name),
+    ["task-terminal", "get-state", "execute"]);
+  assert.deepEqual(f.calls.find(([name]) => name === "task-terminal")[1].model, f.ctx.model);
   assert.equal(f.calls.filter(([name]) => name === "prepare-existing").length, 1);
-  assert.equal(f.calls.some(([name]) => ["orca-create", "local-create", "fresh", "execute", "promote", "commit", "setups"].includes(name)), false);
+  assert.equal(f.calls.some(([name]) => ["orca-create", "local-create", "fresh", "auto-create", "auto-run", "promote", "commit", "setups"].includes(name)), false);
   assert.equal(readFileSync(join(f.worktree, "foreign.txt"), "utf8"), "preserved working bytes");
   assert.deepEqual(f.ownership.read(f.root, "foreign-owner"), foreign);
-  const prompt = f.calls.find(([name]) => name === "auto-create")[1].prompt;
+  const prompt = f.calls.find(([name]) => name === "execute")[1];
   assert.ok(prompt.includes("PRIMECLAW-45"));
   const evidence = JSON.parse(prompt.match(/<provider-task-observation>\n([^\n]+)\n<\/provider-task-observation>/)[1]);
   const repository = evidence.currentTaskEvidence.repository;
@@ -4085,7 +4087,7 @@ test("registered existing-operation continuation proves oversized legacy Backlog
     taskId: f.original.taskId, operationId: f.original.operationId, sessionId: f.session.sessionId,
   }, undefined, undefined, f.ctx);
   assert.equal(replay.details.reused, true);
-  assert.equal(f.calls.some(([name]) => ["auto-create", "auto-run", "execute", "fresh", "orca-create", "local-create"].includes(name)), false);
+  assert.equal(f.calls.some(([name]) => ["task-terminal", "auto-create", "auto-run", "execute", "fresh", "orca-create", "local-create"].includes(name)), false);
 });
 
 test("legacy Backlog pre-session recovery refuses missing committed history without launch or replacement", async (t) => {
@@ -4100,7 +4102,7 @@ test("legacy Backlog pre-session recovery refuses missing committed history with
   for (const key of ["taskEvidence", "providerRevision", "operationId", "worktreeId", "worktree", "branch"])
     assert.deepEqual(f.current[key], f.original[key], key);
   assert.equal(f.gitTask("rev-parse", "HEAD"), f.localHead);
-  assert.equal(f.calls.some(([name]) => ["auto-create", "auto-run", "execute", "fresh", "orca-create", "local-create"].includes(name)), false);
+  assert.equal(f.calls.some(([name]) => ["task-terminal", "auto-create", "auto-run", "execute", "fresh", "orca-create", "local-create"].includes(name)), false);
 });
 
 test("missing recorded session never permits launch over an actual session; explicit same-operation binding sends nothing", async () => {
@@ -4122,7 +4124,7 @@ test("missing recorded session never permits launch over an actual session; expl
   assert.equal(bound.details.episodeId, f.session.sessionId);
   assert.equal(bound.details.sessionObservation.messages[0].content[0].text, "ORIGINAL EXECUTE ASSIGNMENT");
   assert.match(bound.content[0].text, /No new execute assignment was sent.*ORIGINAL EXECUTE ASSIGNMENT/);
-  assert.equal(f.calls.some(([name]) => ["auto-create", "auto-run", "execute", "fresh", "orca-create", "local-create", "prepare-existing"].includes(name)), false);
+  assert.equal(f.calls.some(([name]) => ["task-terminal", "auto-create", "auto-run", "execute", "fresh", "orca-create", "local-create", "prepare-existing"].includes(name)), false);
 });
 
 test("existing-operation targeting and native launch uncertainty preserve original resources without replay", async () => {
@@ -4136,19 +4138,21 @@ test("existing-operation targeting and native launch uncertainty preserve origin
     const result = await f.tools.get("create_task_episode").execute("foreign", params, undefined, undefined, f.ctx);
     assert.equal(result.isError, true); assert.deepEqual(f.current, before);
   }
-  f.orca.runAutomation = async () => { f.calls.push(["auto-run"]); throw new OrcaMutationUncertainError("run", "lost reply"); };
-  const failed = await f.tools.get("create_task_episode").execute("uncertain-run", {
+  f.orca.launchTaskTerminal = async () => { f.calls.push(["task-terminal"]); throw new OrcaMutationUncertainError("candidate launch", "lost reply"); };
+  const failed = await f.tools.get("create_task_episode").execute("uncertain-launch", {
     taskId: f.original.taskId, operationId: f.original.operationId,
   }, undefined, undefined, f.ctx);
   assert.equal(failed.isError, true);
   assert.equal(f.current.operationId, f.original.operationId);
-  assert.equal(f.current.launchAutomationId, "automation");
+  assert.equal(f.current.status, "uncertain");
+  assert.equal(f.current.terminalHandle, undefined);
   assert.equal(f.current.worktreeId, f.original.worktreeId);
   const noRetry = await f.tools.get("create_task_episode").execute("without-exact-continuation", {
     taskId: f.original.taskId,
   }, undefined, undefined, f.ctx);
   assert.equal(noRetry.isError, true);
-  assert.equal(f.calls.filter(([name]) => name === "auto-run").length, 1);
+  assert.equal(f.calls.filter(([name]) => name === "task-terminal").length, 1);
+  assert.equal(f.calls.some(([name]) => ["execute", "fresh", "auto-create", "auto-run"].includes(name)), false);
 });
 
 test("production publisher returns native messages for exact session route without sending", async () => {

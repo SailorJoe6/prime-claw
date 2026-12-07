@@ -419,7 +419,7 @@ probe=base/'recovery.ts';probe.write_text(r'''import assert from 'node:assert/st
 import {readFileSync,writeFileSync,mkdirSync,renameSync,rmdirSync,openSync,closeSync,fchmodSync,statSync,existsSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-import {CliOrcaAdapter,DaemonJsonlClient,PrimeSessionPublisher,allocateReservedTaskEpisode,runtimeSessionManagerClass}
+import {CliOrcaAdapter,DaemonJsonlClient,DaemonMutationUncertainError,PrimeSessionPublisher,allocateReservedTaskEpisode,runtimeSessionManagerClass}
 from '/workspace/src/prime-agent-plugin/extension-support/spec-episode.ts';
 import {prepareEpisodeTaskHistoryWorkspace} from '/workspace/src/prime-agent-plugin/extension-support/task-history-workspace.ts';
 import {createAssistantMessageEventStream} from '@earendil-works/pi-ai';
@@ -438,40 +438,63 @@ pi.on('session_start',async(_event,ctx)=>{
  ctx.sessionManager.flushNow();
  if(process.cwd()!==repo){writeFileSync(base+'/launched.json',JSON.stringify({sessionId:ctx.sessionManager.getSessionId(),sessionFile:ctx.sessionManager.getSessionFile(),cwd:process.cwd()}));return;}
  let publisher,client,orca,native,initialTerminals,terminalHandle;
- let discardedLaunchReceipts=0;
+ let terminalLaunches=0,discardedExecuteReceipts=0;
+ const userMessages=rows=>rows.filter(m=>m.role==='user');
+ const assignments=rows=>userMessages(rows).filter(m=>JSON.stringify(m.content).includes('Native fixture initial execute assignment.'));
  try{
   writeFileSync(base+'/controller-socket',process.env.PRIME_AGENT_INTERNAL_DAEMON_SUPERVISOR_SOCKET);
   client=new DaemonJsonlClient(process.env.PRIME_AGENT_INTERNAL_DAEMON_SUPERVISOR_SOCKET);
   const daemonCommands=[],request=client.request.bind(client);
-  client.request=async(...args)=>{daemonCommands.push(args[0].type);return request(...args);};
+  client.request=async(cmd,...args)=>{
+   daemonCommands.push(cmd.type);
+   if(cmd.type!=='prompt')return request(cmd,...args);
+   assert.equal(discardedExecuteReceipts,0,'never dispatch initial execute again');
+   const bound=selected();
+   const state=await publisher.getState(cmd.activeSessionId);
+   assert.equal(cmd.activeSessionId,bound.episodeActiveSessionId);
+   assert.equal(state.sessionId,bound.episodeId);assert.equal(state.sessionFile,bound.episodeSessionFile);
+   assert.equal(state.cwd,wt.path);assert.equal(state.model?.provider,ctx.model.provider);
+   assert.ok(bound.terminalHandle,'execute requires the persisted terminal binding');
+   assert.equal(userMessages(await publisher.getMessages(cmd.activeSessionId)).length,0,'startup must not deliver a prompt');
+   assert.equal(cmd.streamingBehavior,'followUp');assert.equal(cmd.queueIfBusy,true);
+   assert.match(cmd.message,/Native fixture initial execute assignment\./);
+   // Actually admit the prompt through the native daemon; hide only its receipt.
+   const receipt=await request(cmd,...args);
+   assert.equal(receipt.success,true,JSON.stringify(receipt));
+   discardedExecuteReceipts++;
+   throw new DaemonMutationUncertainError('execute delivery','fixture discarded native prompt acknowledgement');
+  };
   publisher=new PrimeSessionPublisher(client,runtimeSessionManagerClass(ctx.sessionManager));
   const commands=[];
   orca=new CliOrcaAdapter(args=>{
    commands.push(args.slice(0,2));
-   if(args[0]==='automations'&&args[1]==='run'){
-    assert.equal(discardedLaunchReceipts++,0,'never dispatch the launch again');
-    // REAL native dispatch, but its result is unavailable to the caller.
-    // Do not invent a reply or throw a fake adapter error.
-    execFileSync('/usr/local/bin/orca-ide',args,{cwd:repo,stdio:['ignore','ignore','pipe']});
-    return '';
+   if(args[0]==='terminal'&&args[1]==='create'){
+    assert.equal(terminalLaunches++,0,'never launch a second terminal');
    }
    return run('/usr/local/bin/orca-ide',args);
   });
   native=(...args)=>JSON.parse(run('/usr/local/bin/orca-ide',[...args,'--json']));
   const owner=ctx.sessionManager.getSessionId(),operation=randomUUID(),owners=repo+'/.prime-claw/ownership.json';
   const nativeTask=JSON.parse(run('backlog',['task','view','--json','--','RECOVERY-1']));
+  // Seed optional historical metadata using a real disabled automation. The
+  // task launch and exact rebind must never run, remove, or replace it.
+  const launchAutomationName='prime-claw-launch-'+operation;
+  const launchAutomationId=await new CliOrcaAdapter(args=>run('/usr/local/bin/orca-ide',args)).createLaunchAutomation({
+   worktreeId:wt.id,name:launchAutomationName,prompt:'Historical fixture only. Do not dispatch.'});
+  const legacyAutomationBefore=native('automations','list');assert.equal(legacyAutomationBefore.ok,true);
   const initial={version:2,provider:'backlog',status:'uncertain',engine:'orca',ownerSessionId:owner,operationId:operation,
    taskId:'RECOVERY-1',taskPath:nativeTask.task.path,providerRevision:config.taskHead,taskEvidence:nativeTask,
    baseRef:config.baseHead,head:config.baseHead,integrationBranch:'main',projectSetupId:config.setupId,
    worktreeId:wt.id,worktreeIdentity:wt.identity.key,worktreeName:'native-recovery',worktree:wt.path,branch:wt.branch.replace(/^refs\/heads\//,''),
+   launchAutomationName,launchAutomationId,
    createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),uncertaintyReason:'fixture late task clone failure'};
   const foreign={...initial,ownerSessionId:'foreign-owner',operationId:randomUUID(),taskId:'RECOVERY-2',
    taskPath:config.otherTask.task.path,taskEvidence:config.otherTask};
-  for(const key of ['head','worktree','branch','worktreeId','worktreeIdentity','worktreeName'])delete foreign[key];
+  for(const key of ['head','worktree','branch','worktreeId','worktreeIdentity','worktreeName','launchAutomationName','launchAutomationId'])delete foreign[key];
   mkdirSync(repo+'/.prime-claw',{recursive:true});writeFileSync(owners,JSON.stringify({schemaVersion:1,owners:{[owner]:initial,'foreign-owner':foreign}}));
   const selected=()=>JSON.parse(readFileSync(owners,'utf8')).owners[owner];
   const originalBindings=Object.fromEntries(['ownerSessionId','operationId','taskId','taskPath','provider','baseRef','integrationBranch','engine',
-   'projectSetupId','worktreeId','worktreeIdentity','worktreeName','worktree','branch','head'].map(k=>[k,initial[k]]));
+   'projectSetupId','worktreeId','worktreeIdentity','worktreeName','worktree','branch','head','launchAutomationName','launchAutomationId'].map(k=>[k,initial[k]]));
   const worktrees=git(repo,'worktree','list','--porcelain'),taskHead=config.taskHead;
   const unrelated=()=>[repo,repo+'/.backlog',wt.path].map(cwd=>({
    bytes:readFileSync(cwd+'/unrelated.txt','utf8'),staged:git(cwd,'diff','--cached','--binary','--','unrelated.txt')}));
@@ -480,7 +503,6 @@ pi.on('session_start',async(_event,ctx)=>{
   // Orca creates its normal shell tab with the worktree; it is not an Episode.
   initialTerminals=await orca.listTerminals(wt.id);
   assert.equal(initialTerminals.some(t=>t.agentIdentity==='prime-agent'),false);
-  assert.equal(native('automations','list').ok,true);
   assert.equal(existsSync(wt.path+'/.backlog'),false);
   // Deliberate native transport failure AFTER the one real worktree allocation.
   const failed=prepareEpisodeTaskHistoryWorkspace({primaryRoot:repo,targetWorktree:wt.path});
@@ -507,12 +529,13 @@ pi.on('session_start',async(_event,ctx)=>{
   const deps={orca,publisher,bindingAttempts:80};
   await assert.rejects(
    allocateReservedTaskEpisode('RECOVERY-1',ctx,deps,undefined,{operationId:operation}),
-   error=>error.name==='OrcaMutationUncertainError'&&error.message.includes('Orca launch automation run'));
+   error=>error.name==='EpisodeStateUncertainError'&&error.delivery?.execute.outcome==='uncertain');
   const unresolved=selected();assert.equal(unresolved.status,'uncertain');
-  assert.ok(unresolved.launchAutomationName&&unresolved.launchAutomationId);
-  assert.equal(unresolved.launchRunId,undefined,'the discarded run identity is unknown, not non-delivery');
+  assert.ok(unresolved.episodeId&&unresolved.episodeSessionFile&&unresolved.terminalHandle);
+  assert.equal(unresolved.launchRunId,undefined,'the historical automation must not run');
   assert.deepEqual(Object.fromEntries(Object.keys(originalBindings).map(k=>[k,unresolved[k]])),originalBindings);
-  const mutationsAtStop=commands.filter(a=>['create','run','remove'].includes(a[1]));
+  const mutations=()=>commands.filter(a=>!['worktree show','terminal list','terminal read'].includes(a.join(' ')));
+  const mutationsAtStop=mutations();
   const daemonAtStop=daemonCommands.length;
   // STOP dispatch. The owner inspects only native evidence while completion is unresolved.
   // This bounded read wait sends no prompt/run/create and does not reconcile ownership.
@@ -525,24 +548,25 @@ pi.on('session_start',async(_event,ctx)=>{
     const idle=await client.request({type:'wait_for_idle',activeSessionId:route},30000);
     assert.equal(idle.success,true);
     const state=await publisher.getState(route),messages=await publisher.getMessages(route);
-    if(messages.some(m=>m.role==='user'&&JSON.stringify(m.content).includes('Native fixture initial execute assignment.'))){
+    if(assignments(messages).length===1){
      assert.equal(state.sessionId,candidate.sessionId);assert.equal(state.cwd,wt.path);
-     assert.equal(messages.filter(m=>m.role==='user').length,1);observed=candidate;break;
+     assert.equal(state.model?.provider,ctx.model.provider);
+     assert.equal(userMessages(messages).length,1);observed=candidate;break;
     }
    }
    await new Promise(resolve=>setTimeout(resolve,250));
   }
   assert.ok(observed,'native initial-assignment evidence remains unavailable; do not replay');
+  assert.equal(observed.sessionId,unresolved.episodeId);assert.equal(observed.sessionFile,unresolved.episodeSessionFile);
   assert.deepEqual(selected(),unresolved);
-  assert.deepEqual(commands.filter(a=>['create','run','remove'].includes(a[1])),mutationsAtStop);
+  assert.deepEqual(mutations(),mutationsAtStop);
   assert.equal(daemonCommands.slice(daemonAtStop).some(type=>['create','prompt'].includes(type)),false);
-  const countBeforeBind=commands.length,daemonBeforeBind=daemonCommands.length;
+  const daemonBeforeBind=daemonCommands.length;
   // Current native evidence now resolves the uncertainty; bind, never launch again.
   const result=await allocateReservedTaskEpisode('RECOVERY-1',ctx,deps,undefined,{operationId:operation,sessionId:observed.sessionId});
   terminalHandle=result.terminalHandle;
   assert.equal(result.status,'active');assert.equal(result.reused,true);
-  assert.equal(result.launchAutomationId,unresolved.launchAutomationId);
-  assert.equal(result.launchAutomationName,unresolved.launchAutomationName);
+  assert.equal(terminalHandle,unresolved.terminalHandle);
   assert.deepEqual(Object.fromEntries(Object.keys(originalBindings).map(k=>[k,result[k]])),originalBindings);
   const idle=await client.request({type:'wait_for_idle',activeSessionId:result.episodeActiveSessionId},30000);
   assert.equal(idle.success,true);
@@ -550,8 +574,8 @@ pi.on('session_start',async(_event,ctx)=>{
   assert.equal(session[0].sessionId,result.episodeId);
   const state=await publisher.getState(result.episodeActiveSessionId);
   const messages=await publisher.getMessages(result.episodeActiveSessionId);
-  const assignments=rows=>rows.filter(m=>m.role==='user'&&JSON.stringify(m.content).includes('Native fixture initial execute assignment.'));
-  assert.equal(assignments(messages).length,1);assert.equal(messages.filter(m=>m.role==='user').length,1);
+  assert.equal(assignments(messages).length,1);assert.equal(userMessages(messages).length,1);
+  assert.ok(messages.some(m=>m.role==='assistant'&&JSON.stringify(m.content).includes('fixture acknowledged')));
   assert.equal(state.cwd,wt.path);assert.equal(state.sessionId,result.episodeId);
   const launch=JSON.parse(readFileSync(base+'/launched.json','utf8'));
   assert.equal(launch.sessionId,result.episodeId);assert.equal(launch.cwd,wt.path);
@@ -566,22 +590,22 @@ pi.on('session_start',async(_event,ctx)=>{
   assert.equal(existsSync(wt.path+'/.backlog/.git'),true);
   assert.equal(git(wt.path+'/.backlog','rev-parse','HEAD'),taskHead);
   assert.deepEqual(JSON.parse(run('backlog',['task','view','--json','--','RECOVERY-1'],wt.path)),nativeTask);
-  const firstCommands=commands.slice();
-  assert.equal(firstCommands.filter(a=>a.join(' ')==='automations run').length,1);
-  assert.equal(firstCommands.some(a=>a.join(' ')==='worktree create'),false);
-  // The explicit bind above followed actual lost-launch-result uncertainty,
-  // not a synthetic status change after a previously acknowledged success.
+  assert.deepEqual(mutationsAtStop,[['terminal','create']]);
+  assert.equal(terminalLaunches,1);
+  // The exact bind follows an unacknowledged execute, not a synthetic status edit.
   assert.equal(assignments(result.sessionObservation.messages).length,1);
-  assert.equal(discardedLaunchReceipts,1);
+  assert.equal(discardedExecuteReceipts,1);
+  assert.equal(daemonCommands.filter(type=>type==='prompt').length,1);
   const rebound=await allocateReservedTaskEpisode('RECOVERY-1',ctx,deps,undefined,{operationId:operation,sessionId:result.episodeId});
   assert.equal(rebound.reused,true);
   for(const key of ['episodeId','episodeSessionFile','terminalHandle','terminalHandles']) assert.deepEqual(rebound[key],result[key]);
   assert.deepEqual(rebound.terminalHandles,[tab.handle]);
-  assert.equal(commands.slice(countBeforeBind).some(a=>['create','run','remove'].includes(a[1])),false);
+  assert.deepEqual(mutations(),mutationsAtStop);
   assert.equal((await publisher.list()).filter(s=>s.cwd===wt.path).length,1);
   const messagesAfterReuse=await publisher.getMessages(result.episodeActiveSessionId);
   assert.equal(assignments(messagesAfterReuse).length,1);
-  assert.equal(messagesAfterReuse.filter(m=>m.role==='user').length,1);
+  assert.equal(userMessages(messagesAfterReuse).length,1);
+  assert.deepEqual(native('automations','list').result,legacyAutomationBefore.result);
   assert.equal(daemonCommands.slice(daemonBeforeBind).some(type=>['create','prompt'].includes(type)),false);
   assert.equal(git(repo,'worktree','list','--porcelain'),worktrees);
   assert.equal(git(repo,'rev-parse','HEAD'),config.baseHead);
@@ -594,16 +618,17 @@ pi.on('session_start',async(_event,ctx)=>{
   const proof={scope:'scripted application of reviewed Markdown decisions through real same-operation native interfaces',
    realOrca:true,realDaemon:true,originalBindingsPreserved:true,otherOwnerAndUnrelatedStagingPreserved:true,
    nativeLateFailure:failed.code,missingTargetClonePrepared:true,worktreeAllocations:1,sessionAllocations:1,
-   initialAssignments:1,initialAutomationRuns:1,existingSessionBinding:true,explicitSessionRebind:true,extraDeliveryOnRebind:false,
+   promptFreeStartup:true,initialAssignments:1,initialTerminalLaunches:1,initialAutomationRuns:0,
+   existingSessionBinding:true,explicitSessionRebind:true,extraDeliveryOnRebind:false,
    zeroStatusPublication:true,exactVisibleConnectedWritableTab:true,durableSavedAssignmentCount:1,
-   lostNativeLaunchReceipt:true,dispatchStoppedWhileCompletionUnresolved:true,nativeEvidenceResolvedCompletion:true,
+   discardedNativeExecuteReceipt:true,dispatchStoppedWhileCompletionUnresolved:true,nativeEvidenceResolvedCompletion:true,
    knownLaunchIdentityPreserved:true,retainedDisabledAutomation:true,
-   notProven:['canonical execute workflow','LLM policy compliance','daemon prompt-ack loss','permanently unavailable evidence resolution','activation']};
+   notProven:['canonical execute workflow','LLM policy compliance','actual socket loss','lost terminal-create receipt','permanently unavailable evidence resolution','activation']};
   writeFileSync(base+'/result.json',JSON.stringify(proof));
  }catch(error){writeFileSync(base+'/result.json',JSON.stringify({error:String(error),stack:error?.stack}));}
  finally{
   try{
-   if(discardedLaunchReceipts){
+   if(terminalLaunches){
     // Only the single new Prime Agent tab on this freshly-created fixture worktree.
     const before=new Set(initialTerminals.map(t=>t.handle));
     const owned=(await orca.listTerminals(wt.id)).filter(t=>!before.has(t.handle)&&
@@ -636,7 +661,7 @@ pi.on('session_start',async(_event,ctx)=>{
 bin_dir=base/'bin';bin_dir.mkdir()
 wrapped=bin_dir/'prime-agent'
 wrapped.write_text('#!/bin/sh\nprintf used >> '+shlex.quote(str(base/'wrapper-used'))+'\nprintf "%s\\n" "$$" > '+shlex.quote(str(base/'wrapper-pid'))+'\nexec /workspace/scripts/run-prime-agent-probe.sh '+shlex.quote(real_prime)+
- ' --daemon-socket "$(cat '+shlex.quote(str(base/'controller-socket'))+')" --offline --no-tools --no-skills --no-prompt-templates --no-context-files --no-extensions -e '+shlex.quote(str(probe))+' --provider native-recovery --model m "$@"\n')
+ ' --daemon-socket "$(cat '+shlex.quote(str(base/'controller-socket'))+')" --offline --no-tools --no-skills --no-prompt-templates --no-context-files --no-extensions -e '+shlex.quote(str(probe))+' "$@"\n')
 wrapped.chmod(0o755);env['PATH']=str(bin_dir)+':'+env['PATH']
 for login_file in ['.bashrc','.bash_profile','.profile']:(base/login_file).write_text('export PATH='+shlex.quote(str(bin_dir))+':$PATH\n')
 commands=[]
@@ -744,6 +769,8 @@ finally:
     assert proof["realOrca"] and proof["realDaemon"]
     assert proof["originalBindingsPreserved"] and proof["otherOwnerAndUnrelatedStagingPreserved"]
     assert proof["worktreeAllocations"] == proof["sessionAllocations"] == proof["initialAssignments"] == 1
+    assert proof["promptFreeStartup"] and proof["discardedNativeExecuteReceipt"]
+    assert proof["initialTerminalLaunches"] == 1 and proof["initialAutomationRuns"] == 0
     assert proof["existingSessionBinding"] and proof["explicitSessionRebind"] and not proof["extraDeliveryOnRebind"]
     assert proof["zeroStatusPublication"] and proof["exactVisibleConnectedWritableTab"]
     (tier1_container.share.parent / "creation-native-same-operation-recovery.json").write_text(json.dumps(proof, indent=2) + "\n")

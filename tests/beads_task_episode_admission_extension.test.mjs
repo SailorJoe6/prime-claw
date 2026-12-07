@@ -435,6 +435,8 @@ test("Beads admission allocates one isolated Episode at the exact clean publishe
       return { ...f.dependencies.providerTaskResolver(f.root, taskId), projectRoot: cwd };
     },
     publisher: {
+      async getState() { return { sessionId: "stack-episode", sessionFile: join(artifacts, "episode.jsonl"),
+        activeSessionId: "stack-route", cwd: episodeWorktree, model: f.ctx.model }; },
       async createFresh(options) {
         sessions += 1;
         episodeWorktree = options.worktree;
@@ -671,6 +673,7 @@ test("registered Beads creation carries native mutation qualifications and fresh
       return { ...localTask, projectRoot: cwd };
     },
     publisher: {
+      async getState() { return { ...identity, cwd: worktree, model: f.ctx.model }; },
       async createFresh(options) {
         calls.push(["fresh", options.worktree]);
         assert.deepEqual(calls.map(([name]) => name), ["worktree", "transport", "read", "fresh"]);

@@ -407,14 +407,17 @@ for (const scenario of ["oversized ticket", "retained local advance", "unavailab
       getSessionId: () => owner, getSessionFile: () => ownerFile, getHeader: () => ({ rlmDepth: 0 }),
     } };
     const calls = [];
+    let liveSession;
     const publisher = {
+      async getState() { return liveSession; },
       async createFresh(options) {
         calls.push(["create", options.worktree]);
         appendFileSync(trace, `create\t${options.worktree}\n`);
         const identity = { sessionId: "large-admission-episode", sessionFile: join(dir, "episode.jsonl") };
         writeFileSync(identity.sessionFile, JSON.stringify({ type: "session", id: identity.sessionId, cwd: options.worktree }) + "\n");
         await options.onAllocated?.(identity);
-        return { ...identity, activeSessionId: "large-admission-route" };
+        liveSession = { ...identity, cwd: options.worktree, activeSessionId: "large-admission-route", model: options.model };
+        return liveSession;
       },
       async deliverExecute(route, prompt) {
         calls.push(["execute", route]);
@@ -657,6 +660,7 @@ for (const engine of ["local", "orca"]) {
           assert.equal(route, "policy-route");
           assertAssignment(session.cwd, prompt);
         },
+        async getState() { return { ...session, model: { provider: "test" } }; },
         async list() { return session ? [session] : []; },
         close() {},
       };
@@ -671,18 +675,13 @@ for (const engine of ["local", "orca"]) {
             head: git(path, "rev-parse", "HEAD"), projectSetupId: setup.id };
           return worktree;
         },
-        async createLaunchAutomation(options) {
-          assert.equal(options.worktreeId, worktree.id);
-          assertAssignment(worktree.path, options.prompt);
-          return "policy-automation";
-        },
-        async runAutomation(id) {
-          assert.equal(id, "policy-automation");
+        async launchTaskTerminal(options) {
+          assert.deepEqual(options, {worktreeId: worktree.id, model: ctx.model, routingEnvironmentId: undefined});
+          assert.equal(assignment, undefined, "launch has no assignment");
           publishSession(worktree.path);
           events.push("session");
-          return "policy-run";
+          return "policy-terminal";
         },
-        async removeAutomation() {},
         async listTerminals() { return session ? [{ handle: "policy-terminal", connected: true, writable: true,
           agentIdentity: "prime-agent", worktreeId: worktree.id, worktreePath: worktree.path,
           tabId: "policy-tab", leafId: "policy-leaf", visible: true }] : []; },
@@ -700,7 +699,7 @@ for (const engine of ["local", "orca"]) {
       assert.equal(result.baseRef, git(root, "rev-parse", "HEAD"));
       assert.equal(view(root, taskId).status, "In Progress");
       assert.deepEqual(readFileSync(excludeFile), excludesBefore);
-      assert.deepEqual(events, engine === "local" ? ["session", "assignment"] : ["assignment", "session"]);
+      assert.deepEqual(events, ["session", "assignment"]);
       assert.ok(assignment);
       assertPrepared(result.worktree);
       assert.equal(readFileSync(join(root, executePath), "utf8"), primaryExecute);
@@ -815,6 +814,7 @@ test("registered branch-local Backlog create observes live status after one immu
       git(root, "--literal-pathspecs", "commit", "-qm", "advance live task during execute send", "--only", "--", taskPath);
       liveHead = git(root, "rev-parse", "HEAD");
     },
+    async getState() { return { ...session, model: { provider: "test" } }; },
     async list() { return [session]; },
     close() {},
   };
@@ -888,6 +888,7 @@ test("registered branch-local Backlog create reports path drift without losing t
       git(root, "--literal-pathspecs", "mv", "--", taskPath, movedPath);
       git(root, "--literal-pathspecs", "commit", "-qm", "move live task during execute send", "--only", "--", taskPath, movedPath);
     },
+    async getState() { return { ...session, model: { provider: "test" } }; },
     async list() { return [session]; },
     close() {},
   });
@@ -999,8 +1000,9 @@ test("independent Backlog admission preserves unrelated dirty work and an unpubl
   let preSessionView = null;
   let allocations = 0;
   let delivered = 0;
-  let deliveredExecutePrompt = "";
+  let deliveredExecutePrompt = "", allocatedSession;
   const publisher = {
+    async getState() { return allocatedSession; },
     async createFresh(options) {
       allocations += 1;
       const reserved = records.get("independent-owner");
@@ -1013,7 +1015,8 @@ test("independent Backlog admission preserves unrelated dirty work and an unpubl
       const identity = { sessionId: "independent-episode", sessionFile: join(dir, "independent-episode.jsonl") };
       writeFileSync(identity.sessionFile, JSON.stringify({ type: "session", id: identity.sessionId, cwd: options.worktree }) + "\n");
       await options.onAllocated?.(identity);
-      return { ...identity, activeSessionId: "independent-route" };
+      allocatedSession = { ...identity, cwd: options.worktree, activeSessionId: "independent-route", model: options.model };
+      return allocatedSession;
     },
     async deliverExecute(_route, prompt) { delivered += 1; deliveredExecutePrompt = prompt; },
     close() {},

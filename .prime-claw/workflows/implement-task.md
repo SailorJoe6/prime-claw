@@ -574,9 +574,10 @@ In Progress or create another worktree. Before invoking, account for any conflic
 veto nor proof that a new launch is safe. Exact session and terminal collisions
 still refuse. Before requesting a new attempt, retain the old launch IDs, native
 results, and unresolved facts in existing task notes if needed for review. The
-new attempt uses a separate disabled automation. It does not run, remove or
-certify the old automation. A native failure can still follow successful effects;
-inspect rather than retry.
+new attempt starts a prompt-free Prime Agent terminal in the exact worktree.
+The launcher verifies the bound session's effective LLM provider before sending
+initial execute. It does not run, remove or certify any old automation. A native
+failure can still follow successful effects; inspect rather than retry.
 
 If the original assignment already reached an exact existing session, inspect
 its complete native messages/state/actions first, then supply that immutable
@@ -588,9 +589,8 @@ An unavailable/inactive routing identity or ambiguous session/terminal binding
 needs factual recovery, not an inferred replacement launch. An exact operation
 request selects launch or bind from its arguments, not the stored lifecycle
 label. A rebind verifies the recorded primary terminal and preserves existing
-terminal ownership; inventory does not confer ownership. A successful Orca
-launch reports an observed run and session/terminal binding, not proof that
-the initial assignment was admitted. Without an operation ID, public
+terminal ownership; inventory does not confer ownership. Fresh creation reports
+initial execute admission only after provider verification and native delivery. Without an operation ID, public
 `create_task_episode` uses normal admission, not the internal allocator's
 active reuse path. If an existing session or terminal
 conflicts with a launch request, inspect it; do not retry or switch actions

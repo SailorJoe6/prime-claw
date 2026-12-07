@@ -165,7 +165,7 @@ export interface SessionSummary {
   rlmChildId?: string; workerState?: "starting" | "ready" | "recovering" | "stopping" | "failed";
   statusLabel?: "queued" | "recovering" | "failed";
 }
-export interface EpisodeSessionState extends SessionSummary {}
+export interface EpisodeSessionState extends SessionSummary { model?: { provider: string }; }
 export interface EpisodeHandoffResult {
   admitted: true; sourceLocation: string; episodeId: string; episodeActiveSessionId: string;
   handoffDelivery: "prompt"; executeDelivery: "followUp";
@@ -242,6 +242,7 @@ export interface OrcaAdapter {
   listReadySetups(projectRoot: string): Promise<OrcaProjectSetup[]>;
   createWorktree(options: { setup: OrcaProjectSetup; name: string; baseRef: string }): Promise<OrcaWorktree>;
   showWorktree(worktreeId: string, routingEnvironmentId?: string): Promise<OrcaWorktree>;
+  launchTaskTerminal(options: { worktreeId: string; model: { provider: string; id: string }; routingEnvironmentId?: string }): Promise<string>;
   createLaunchAutomation(options: { worktreeId: string; name: string; prompt: string; routingEnvironmentId?: string }): Promise<string>;
   runAutomation(id: string, routingEnvironmentId?: string): Promise<string>;
   removeAutomation(id: string, routingEnvironmentId?: string): Promise<void>;
@@ -1000,6 +1001,18 @@ export class CliOrcaAdapter implements OrcaAdapter {
     const result = this.json(["worktree", "show", "--worktree", `id:${worktreeId}`], "Orca worktree lookup");
     return this.worktree(object(result.worktree ?? result, "Orca worktree"));
   }
+  async launchTaskTerminal(options: { worktreeId: string; model: { provider: string; id: string }; routingEnvironmentId?: string }): Promise<string> {
+    const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
+    const command = `prime-agent --provider ${quote(options.model.provider)} --model ${quote(options.model.id)}`;
+    try {
+      const result = this.json([
+        "terminal", "create", "--worktree", `id:${options.worktreeId}`, "--command", command,
+      ], "Orca task Episode terminal launch");
+      return stringField(object(result.terminal, "Orca task Episode terminal"), "handle", "Orca task Episode terminal");
+    } catch (error) {
+      throw new OrcaMutationUncertainError("Orca task Episode terminal launch", error instanceof Error ? error.message : String(error), { cause: error });
+    }
+  }
   async createLaunchAutomation(options: { worktreeId: string; name: string; prompt: string; routingEnvironmentId?: string }): Promise<string> {
     try {
       const result = this.json([
@@ -1439,16 +1452,19 @@ function markUncertain<T extends EpisodeOwnershipRecord>(store: EpisodeOwnership
 async function waitForOrcaBinding(options: {
   before: Set<string>; worktree: OrcaWorktree; publisher: SessionPublisher; orca: OrcaAdapter;
   routingEnvironmentId?: string; wait: (ms: number) => Promise<void>; attempts: number;
+  expectedHandle?: string; requestedProvider?: string;
 }): Promise<{ published: PublishedSession; terminal: OrcaTerminal }> {
   for (let attempt = 0; attempt < options.attempts; attempt += 1) {
     const sessions = await options.publisher.list();
     const candidates = sessions.filter((session) => session.sessionId && !options.before.has(session.sessionId)
       && samePath(session.cwd, options.worktree.path) && session.sessionFile);
-    const visibleTerminals = (await options.orca.listTerminals(options.worktree.id, options.routingEnvironmentId))
-      .filter((terminal) => terminal.worktreeId === options.worktree.id && terminal.connected && terminal.writable
-        && terminal.agentIdentity === "prime-agent" && terminal.visible
-        && Boolean(terminal.tabId) && Boolean(terminal.leafId)
-        && samePath(terminal.worktreePath, options.worktree.path));
+    const inventory = await options.orca.listTerminals(options.worktree.id, options.routingEnvironmentId);
+    const visibleTerminals = inventory.filter((terminal) => terminal.worktreeId === options.worktree.id
+      && terminal.connected && terminal.writable && terminal.agentIdentity === "prime-agent" && terminal.visible
+      && Boolean(terminal.tabId) && Boolean(terminal.leafId) && samePath(terminal.worktreePath, options.worktree.path));
+    if (options.expectedHandle && visibleTerminals.some((terminal) => terminal.handle !== options.expectedHandle)) {
+      throw new EpisodeStateUncertainError("Orca launch found a different Prime Agent terminal in the task Episode worktree");
+    }
     const terminals: OrcaTerminal[] = [];
     for (const terminal of visibleTerminals) {
       try {
@@ -1465,6 +1481,9 @@ async function waitForOrcaBinding(options: {
       };
     }
     await options.wait(500);
+  }
+  if (options.requestedProvider) {
+    throw new EpisodeStateUncertainError(`Orca did not expose a bindable Episode on requested LLM provider ${options.requestedProvider}; initial execute was not sent`);
   }
   throw new EpisodeStateUncertainError("Timed out binding the fresh Prime Agent session and connected Orca tab at the exact Episode CWD");
 }
@@ -2463,7 +2482,7 @@ async function prepareTaskEpisodeWorkspace(
 
 async function startTaskEpisodeInOrcaWorktree(
   record: TaskEpisodeOwnershipRecord, worktree: OrcaWorktree, repo: string,
-  dependencies: TaskEpisodeAllocationDependencies, store: EpisodeOwnershipStore,
+  model: { provider: string; id: string }, dependencies: TaskEpisodeAllocationDependencies, store: EpisodeOwnershipStore,
   publisher: SessionPublisher, orca: OrcaAdapter, beadsTaskMutation?: PublishedBeadsTaskMutation,
   priorSessions?: Set<string>, preexistingUnownedHandles?: Set<string>,
 ): Promise<TaskEpisodeResult> {
@@ -2481,27 +2500,16 @@ async function startTaskEpisodeInOrcaWorktree(
       executePrompt += providerTaskObservationBlock(preparedWorkspace.providerTaskObservation);
     }
     const before = priorSessions ?? new Set((await publisher.list()).map((session) => session.sessionId).filter((value): value is string => Boolean(value)));
-    // Keep the previous disabled automation in native history. The owner
-    // records its IDs and delivery evidence before invoking another launch.
-    const previousLaunch = record.launchAutomationName || record.launchAutomationId || record.launchRunId;
-    const launchAutomationName = `prime-claw-launch-${record.operationId}${previousLaunch ? `-${randomUUID()}` : ""}`;
-    record = updated(record, { launchAutomationName, launchAutomationId: undefined, launchRunId: undefined });
-    store.write(repo, record);
     taskIntegrationBranch(git, repo, effectiveTaskEpisodeIntegrationBranch(record));
-    const automationId = await orca.createLaunchAutomation({
-      worktreeId: worktree.id,
-      name: launchAutomationName,
-      prompt: executePrompt,
-      routingEnvironmentId: record.routingEnvironmentId,
-    });
-    record = updated(record, { launchAutomationId: automationId });
-    store.write(repo, record);
-    taskIntegrationBranch(git, repo, effectiveTaskEpisodeIntegrationBranch(record));
-    const runId = await orca.runAutomation(automationId, record.routingEnvironmentId);
-    record = updated(record, { launchRunId: runId });
+    const handle = await orca.launchTaskTerminal({ worktreeId: worktree.id, model, routingEnvironmentId: record.routingEnvironmentId });
+    if (preexistingUnownedHandles?.has(handle)) {
+      throw new EpisodeStateUncertainError("Orca launch returned a pre-existing unowned terminal");
+    }
+    record = updated(record, { terminalHandle: handle, terminalHandles: [handle] });
     store.write(repo, record);
     const binding = await waitForOrcaBinding({
       before,
+      expectedHandle: handle, requestedProvider: model.provider,
       worktree,
       publisher,
       orca,
@@ -2509,9 +2517,6 @@ async function startTaskEpisodeInOrcaWorktree(
       wait: dependencies?.wait ?? ((ms) => new Promise((resolveWait) => setTimeout(resolveWait, ms))),
       attempts: dependencies?.bindingAttempts ?? 240,
     });
-    if (preexistingUnownedHandles?.has(binding.terminal.handle)) {
-      throw new EpisodeStateUncertainError("Orca launch bound a pre-existing unowned terminal");
-    }
     if (!binding.published.activeSessionId) throw new EpisodeStateUncertainError("Fresh Episode session has no active routing identity");
     record = updated(record, {
       episodeId: binding.published.sessionId,
@@ -2520,34 +2525,30 @@ async function startTaskEpisodeInOrcaWorktree(
       terminalHandle: binding.terminal.handle,
     });
     store.write(repo, record);
-    await orca.removeAutomation(automationId, record.routingEnvironmentId);
-    const retainedTerminals = await orca.listTerminals(worktree.id, record.routingEnvironmentId);
-    const retained = retainedTerminals
-      .find((terminal) => terminal.handle === binding.terminal.handle && terminal.connected && terminal.writable
-        && terminal.agentIdentity === "prime-agent" && terminal.visible
-        && samePath(terminal.worktreePath, worktree.path)
-        && terminal.tabId === binding.terminal.tabId && terminal.leafId === binding.terminal.leafId);
-    if (!retained) throw new EpisodeStateUncertainError("Prime Agent tab was not retained after launch automation removal");
-    if (retainedTerminals.some((terminal) => !terminal.handle
-      || terminal.worktreeId !== worktree.id
-      || (terminal.worktreePath !== undefined && !samePath(terminal.worktreePath, worktree.path)))) {
-      throw new EpisodeStateUncertainError("Orca terminal inventory is not bound to the exact task Episode worktree");
-    }
-    const terminalHandles = [...new Set(retainedTerminals.map((terminal) => terminal.handle)
-      .filter((handle) => !preexistingUnownedHandles?.has(handle)))].sort();
-    record = updated(record, {
-      status: "active",
-      terminalHandles,
-      launchAutomationId: undefined,
-      launchRunId: undefined,
-      uncertaintyReason: undefined,
-    });
+    taskIntegrationBranch(git, repo, effectiveTaskEpisodeIntegrationBranch(record));
+    await deliverInitialTaskExecute(publisher, binding.published, worktree.path, model.provider, executePrompt);
+    record = updated(record, { status: "active", uncertaintyReason: undefined });
     store.write(repo, record);
     return { ...record, reused: false };
   } catch (error) {
     markUncertain(store, repo, record, error);
     throw error;
   }
+}
+
+/** Use live provider evidence from the exact bound session, not the launch request. */
+async function deliverInitialTaskExecute(
+  publisher: SessionPublisher, published: PublishedSession, worktree: string, requestedProvider: string, prompt: string,
+): Promise<void> {
+  const state = await publisher.getState(published.activeSessionId);
+  if ((state.activeSessionId ?? state.id) !== published.activeSessionId || state.sessionId !== published.sessionId
+      || !samePath(state.sessionFile, published.sessionFile) || !samePath(state.cwd, worktree)) {
+    throw new EpisodeStateUncertainError(`Cannot verify the exact Episode session on LLM provider ${requestedProvider}; initial execute was not sent`);
+  }
+  if (state.model?.provider !== requestedProvider) {
+    throw new EpisodeStateUncertainError(`Episode LLM provider mismatch: requested ${requestedProvider}, observed ${state.model?.provider ?? "unavailable"}; initial execute was not sent`);
+  }
+  await publisher.deliverExecute(published.activeSessionId, prompt);
 }
 
 export async function allocateReservedTaskEpisode(
@@ -2606,6 +2607,10 @@ export async function allocateReservedTaskEpisode(
       taskIntegrationBranch(git, repo, effectiveTaskEpisodeIntegrationBranch(existing));
       const route = await reopenIfNeeded(existing, session, ctx, publisher, store, repo);
       return { ...route.record, reused: true };
+    }
+    const model = ctx.model && { provider: ctx.model.provider, id: ctx.model.id };
+    if (!continuation?.sessionId && (!model?.provider || !model.id)) {
+      throw new Error("Owning Conversation LLM provider/model is unavailable; initial execute was not sent");
     }
     if (continuation) {
       if (!isPublishedBacklogTaskEpisodeOwnership(existing) || existing.engine !== "orca"
@@ -2674,7 +2679,7 @@ export async function allocateReservedTaskEpisode(
       const ownedHandles = new Set(existing.terminalHandles ?? (existing.terminalHandle ? [existing.terminalHandle] : []));
       const preexistingUnownedHandles = new Set(terminals.map((terminal) => terminal.handle)
         .filter((handle) => !ownedHandles.has(handle)));
-      return await startTaskEpisodeInOrcaWorktree(existing, worktree, repo, dependencies, store, publisher, orca,
+      return await startTaskEpisodeInOrcaWorktree(existing, worktree, repo, model!, dependencies, store, publisher, orca,
         undefined, new Set(sessions.map((session) => session.sessionId).filter((id): id is string => Boolean(id))),
         preexistingUnownedHandles);
     }
@@ -2717,7 +2722,6 @@ export async function allocateReservedTaskEpisode(
       if (preparedWorkspace.providerTaskObservation) {
         executePrompt += providerTaskObservationBlock(preparedWorkspace.providerTaskObservation);
       }
-      const model = ctx.model ? { provider: ctx.model.provider, id: ctx.model.id } : undefined;
       taskIntegrationBranch(git, repo, effectiveTaskEpisodeIntegrationBranch(record));
       const published = await publisher.createFresh({
         worktree, sessionName: `${taskLabel}-episode`, model,
@@ -2733,7 +2737,7 @@ export async function allocateReservedTaskEpisode(
       });
       store.write(repo, record);
       taskIntegrationBranch(git, repo, effectiveTaskEpisodeIntegrationBranch(record));
-      await publisher.deliverExecute(published.activeSessionId, executePrompt);
+      await deliverInitialTaskExecute(publisher, published, worktree, model!.provider, executePrompt);
       record = updated(record, { status: "active", uncertaintyReason: undefined });
       store.write(repo, record);
       return { ...record, reused: false };
@@ -2758,7 +2762,7 @@ export async function allocateReservedTaskEpisode(
     taskIntegrationBranch(git, repo, effectiveTaskEpisodeIntegrationBranch(record));
     const allocatedRecord = record;
     record = undefined; // The post-worktree operation preserves its own latest identity on failure.
-    return await startTaskEpisodeInOrcaWorktree(allocatedRecord, worktree, repo, dependencies, store, publisher, orca, beadsTaskMutation);
+    return await startTaskEpisodeInOrcaWorktree(allocatedRecord, worktree, repo, model!, dependencies, store, publisher, orca, beadsTaskMutation);
   } catch (error) {
     if (record && repo) markUncertain(store, repo, record, error);
     throw error;

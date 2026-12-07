@@ -800,7 +800,6 @@ export function createReviewedPlanExtension(dependencies?: ReviewedPlanDependenc
           const actions = { ...DEFAULT_TASK_ACTIONS, ...dependencies?.taskActions };
           const result = await actions.create(task.taskId, toolCallId, ctx, dependencies, placement);
           const outcome = result.reused ? "No new execute assignment was sent."
-            : result.engine === "orca" ? `Observed an Orca launch run and bound durable session ${result.episodeId} and terminal ${result.terminalHandle}. Binding does not establish initial execute assignment admission.`
             : `One fixed execute assignment was admitted to ${result.episodeId}.`;
           const observation = result.taskObservationFailure
             ? ` Post-allocation Backlog observation unavailable (${result.taskObservationFailure}); this does not change the reported launch or binding facts.`
