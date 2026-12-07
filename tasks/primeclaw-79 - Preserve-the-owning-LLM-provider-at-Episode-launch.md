@@ -4,7 +4,7 @@ title: Preserve the owning LLM provider at Episode launch
 status: In Progress
 assignee: []
 created_date: '2026-12-05 16:13'
-updated_date: '2026-12-07 15:56'
+updated_date: '2026-12-07 16:10'
 labels: []
 dependencies: []
 references:
@@ -48,4 +48,6 @@ The OBT-4.19 owner reported that task-native Episode launch from an openai-codex
 
 <!-- SECTION:NOTES:BEGIN -->
 Implementation candidate 539c8e0c903a293834da32944ce79c85bf629a8e on JLanders/primeclaw-79-provider-inheritance (base 08adc807), independent review and final Docker validation pending. Exact Orca 1.4.293 offline probe observed a prompt-free owned terminal and saved session with the requested fixture LLM provider, then one admitted native assignment; unavailable fixture provider did not start a session. No live OBT-4.19 or activation.
+
+Final reviewed candidate: 42dc8de02ea91d4e132ccceb14924eba30a5ae41 on JLanders/primeclaw-79-provider-inheritance, based on published main 08adc8072983af6cf7486b92a0ddad9b41182d6a. Independent openai-codex/gpt-6.2-astra review found no outstanding material findings at this exact tip. The fix verifies the bound LLM provider before initial execute, refuses mismatch/unavailability without sending, and preserves exact terminal ownership and bind-only no-replay. Docker: final spec Episode suite passed; Beads admission and packaged Orca same-operation/lost-receipt recovery passed at 4c128400 (no production changes in final tip). Offline Orca 1.4.293 proof: one prompt on requested provider, unknown provider starts no session. Backlog admission: same 32 passed/1 failed on candidate and independent published-main baseline; branch-local existing-operation rejection predates this change. No live Episode or OBT-4.19 use. Awaiting separate merge approval; not merged, globally activated, or restarted.
 <!-- SECTION:NOTES:END -->
