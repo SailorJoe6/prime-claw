@@ -3562,7 +3562,8 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
     retire ? { ...dependencies, ownership: undefined } : dependencies,
     { operationId: current.operationId, sessionId: current.episodeId });
   if (!retire) {
-    assert.deepEqual(current.terminalHandles, ["recovered-terminal"]);
+    assert.deepEqual(current.terminalHandles, ["recovered-terminal", "timed-out-terminal"],
+      "retain the earlier launch receipt without adopting the unrelated shell");
     const primaryIndex = native.terminals.findIndex((terminal) => terminal.handle === current.terminalHandle);
     const primary = native.terminals[primaryIndex];
     native.terminals[primaryIndex] = { ...primary, handle: "replacement-primary" };
