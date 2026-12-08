@@ -1,10 +1,10 @@
 ---
 id: PRIMECLAW-79
 title: Preserve the owning LLM provider at Episode launch
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-05 16:13'
-updated_date: '2026-12-07 16:10'
+updated_date: '2026-12-08 16:27'
 labels: []
 dependencies: []
 references:
@@ -31,9 +31,9 @@ The OBT-4.19 owner reported that task-native Episode launch from an openai-codex
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A task-native Episode keeps the owning Conversation’s LLM provider unless an explicit operator choice authorizes a different provider.
-- [ ] #2 If the requested provider cannot be used, report the mismatch and do not deliver initial execute to a different provider.
-- [ ] #3 Verify provider inheritance and unavailable-provider behavior through the supported launch path.
+- [x] #1 A task-native Episode keeps the owning Conversation’s LLM provider unless an explicit operator choice authorizes a different provider.
+- [x] #2 If the requested provider cannot be used, report the mismatch and do not deliver initial execute to a different provider.
+- [x] #3 Verify provider inheritance and unavailable-provider behavior through the supported launch path.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -51,3 +51,9 @@ Implementation candidate 539c8e0c903a293834da32944ce79c85bf629a8e on JLanders/pr
 
 Final reviewed candidate: 42dc8de02ea91d4e132ccceb14924eba30a5ae41 on JLanders/primeclaw-79-provider-inheritance, based on published main 08adc8072983af6cf7486b92a0ddad9b41182d6a. Independent openai-codex/gpt-6.2-astra review found no outstanding material findings at this exact tip. The fix verifies the bound LLM provider before initial execute, refuses mismatch/unavailability without sending, and preserves exact terminal ownership and bind-only no-replay. Docker: final spec Episode suite passed; Beads admission and packaged Orca same-operation/lost-receipt recovery passed at 4c128400 (no production changes in final tip). Offline Orca 1.4.293 proof: one prompt on requested provider, unknown provider starts no session. Backlog admission: same 32 passed/1 failed on candidate and independent published-main baseline; branch-local existing-operation rejection predates this change. No live Episode or OBT-4.19 use. Awaiting separate merge approval; not merged, globally activated, or restarted.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Merged the independently reviewed provider-inheritance fix to origin/main at 42dc8de02ea91d4e132ccceb14924eba30a5ae41 after operator approval. Task-native launch checks the bound live LLM provider before initial execute and sends nothing if the provider is unavailable or does not match. Docker verified provider selection, single delivery, refusal, and bind-only recovery without replay. The Backlog admission suite had the same unrelated branch-local recovery failure on the candidate and published base (32 passed, one failed). No activation, restart, or resource removal performed.
+<!-- SECTION:FINAL_SUMMARY:END -->
