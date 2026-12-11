@@ -24,6 +24,7 @@ modified_files:
   - docs/episode-daemon-transport.md
   - tests/test_reviewed_plan_extension.py
   - scripts/testing/tier1_image.py
+  - tests/conftest.py
 priority: p1
 type: bug
 ordinal: 166000
