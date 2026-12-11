@@ -3,8 +3,8 @@ id: PRIMECLAW-82
 title: Allow 15 seconds for Episode daemon greetings
 status: In Progress
 assignee: []
-created_date: '2026-12-11 18:45'
-updated_date: '2026-12-11 19:06'
+created_date: 2026-12-11 18:45
+updated_date: '2026-12-11T19:10:00Z'
 labels: []
 dependencies: []
 references:
@@ -74,6 +74,8 @@ Unblock condition: restore trusted TLS access for the existing Docker test-image
 Evidence: .test-results/20261211T185537Z-28750-886ad28e/tier1/{source-build.json,manifest.json,setup.log}; local diagnostic logs under /private/var/folders/4_/twy0wz3s1mq650wnqzn1b8rr0000gq/T/pc82-validation-h9h3zpa_/{focused.log,old-focused.log,build-diag.log,suite.log}. Full builder image identity: sha256:2fb08c86fef6ba9364a528326baa72c6127fc99614e58e1a4355066a9614e715. Historical installed file hashes identify content, not loaded/runtime generation. No incident root-cause or live recovery claim.
 
 Published resumable code checkpoint c1e59dd8f178ccdbae916c5863084cdddc39ab4d on JLanders/prime-claw-primeclaw-82-episode-c751aa1f; push succeeded and code working tree is clean/up to date with origin. Required git pull --rebase origin main advanced the parent before publication; the tested spec-episode.ts SHA256 remains 0aa3ba0259cef50aa39c3f49a7154ed42fc6a4edd8d761e71f30a9c67eb3b058. No task files entered the code commit. This is a blocked resumable checkpoint, not a Tier 1-passed candidate or merge-ready report. Full suite bridge (including its added baseline orchestration) still needs prescribed execution after TLS repair. Owner retains status and disposition.
+
+Accepted revision implemented locally: minimal non-null/object guard before daemon frame field access; default-publisher JSON-null greeting regression uses the existing bounded negative hello timer and proves pre-write failure without retry. Isolated offline read-only Docker null regression passed; a disposable copy removing only this guard fails with uncaught TypeError (message.type on null). Existing 15_000 hello, 3000 connect and 30_000 request budgets unchanged. Minimum secure Tier1 fixture/driver CA forwarding is being implemented separately; required Tier1/bridge still pending. No live probes, TLS bypass or activation.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
