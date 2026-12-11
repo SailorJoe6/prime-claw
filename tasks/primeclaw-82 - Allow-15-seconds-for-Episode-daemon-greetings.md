@@ -18,6 +18,7 @@ references:
     https://github.com/PrimeIntellect-ai/prime-agent/blob/v0.10.0/crates/pa-cli/src/daemon_client.rs#L19-L23
 modified_files:
   - src/prime-agent-plugin/extension-support/spec-episode.ts
+  - tests/spec_episode_extension.test.mjs
 priority: p1
 type: bug
 ordinal: 166000
