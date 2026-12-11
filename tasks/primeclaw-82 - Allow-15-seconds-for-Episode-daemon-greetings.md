@@ -4,7 +4,7 @@ title: Allow 15 seconds for Episode daemon greetings
 status: In Progress
 assignee: []
 created_date: 2026-12-11 18:45
-updated_date: '2026-12-11T19:12:00Z'
+updated_date: '2026-12-11T19:13:00Z'
 labels: []
 dependencies: []
 references:
@@ -25,6 +25,7 @@ modified_files:
   - tests/test_reviewed_plan_extension.py
   - scripts/testing/tier1_image.py
   - tests/conftest.py
+  - scripts/test-tier1.sh
 priority: p1
 type: bug
 ordinal: 166000
