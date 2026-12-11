@@ -4,7 +4,7 @@ title: Allow 15 seconds for Episode daemon greetings
 status: In Progress
 assignee: []
 created_date: 2026-12-11 18:45
-updated_date: '2026-12-11T19:31:00Z'
+updated_date: '2026-12-11T19:32:00Z'
 labels: []
 dependencies: []
 references:
@@ -86,6 +86,8 @@ Accepted revision implemented locally: minimal non-null/object guard before daem
 
 Accepted revision validation completed. spec-episode.ts SHA256 5bdfdcb325097384e40d2473c0aedc7d4301b206c42df7f6f8abe23bd06b503e. Minimal non-null/object frame guard prevents JSON-null callback exception; new default publisher null case passes in offline read-only Docker, removing only guard reproduces uncaught TypeError. Timer budgets remain 3000/15000/30000. Both fixture and driver use shared public-PEM validation/capture (NODE_EXTRA_CA_CERTS, SSL_CERT_FILE, CURL_CA_BUNDLE precedence), hashed isolated build input, normal OS roots plus selected validated public roots in both stages, no TLS bypass/host trust mutation/certificate material in Git or logs. Explicit invalid inputs fail sanitized. Fast CA/fixture/driver/Dockerfile/source-builder tests: 110 passed + 108 subtests in 44.05s.
 Required validation now PASSED sequentially: scripts/test-tier1.sh --probe => .test-results/20261211T191420Z-48601-06b19560/tier1/manifest.json (passed, no failure codes, runtime network absent, teardown clean); full python -m pytest tests/test_reviewed_plan_extension.py::test_spec_episode_node_suite -q -m container => 1 passed in 439.30s, manifest .test-results/20261211T192234Z-60591-a7b7120a/tier1/manifest.json passed with network absent/clean teardown. Bridge asserts entire candidate Node suite succeeds and disposable old-timeout delayed-valid fails before command write. Normal ctmp cleanup removed per-test Node logs; bridge pass plus manifests retained. No overlapping or redundant parallel builds. Both used supported source release cwd-fix-v0.9.8-r1 at a1faacd53ac4473a75de1d434afaf50945c2f647, fixture runtime0.9.8. docs/episode-daemon-transport.md now distinguishes initial failed checkpoint from completed revision. No incident root-cause/live recovery, activation, restart, live/shared probe, Pi edit or replay claim. Candidate awaits owner review; status unchanged.
+
+Published validated revision code HEAD 9d888894ce1c4a87cd5ea87355312f5ac6195a3b on JLanders/prime-claw-primeclaw-82-episode-c751aa1f; direct origin ref matched exact OID after non-force push. Code worktree clean and up to date with upstream. This commit preserves tested source hash 5bdfdcb325097384e40d2473c0aedc7d4301b206c42df7f6f8abe23bd06b503e; docs-only evidence update followed the successful test runs. Candidate awaits owner review; no merge or lifecycle mutation. Test containers and source builders have verified clean teardown; delegated CA worker is finished and removed. No active validation jobs remain.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
