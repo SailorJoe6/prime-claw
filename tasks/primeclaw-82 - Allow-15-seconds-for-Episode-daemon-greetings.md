@@ -29,6 +29,7 @@ modified_files:
   - docker/test.Dockerfile
   - tests/test_tier1_fixture.py
   - tests/test_tier1_image.py
+  - tests/test_tier1_image_ca.py
 priority: p1
 type: bug
 ordinal: 166000
