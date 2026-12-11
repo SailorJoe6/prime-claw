@@ -1,10 +1,10 @@
 ---
 id: PRIMECLAW-82
 title: Allow 15 seconds for Episode daemon greetings
-status: In Progress
+status: Ready for Merge
 assignee: []
-created_date: 2026-12-11 18:45
-updated_date: '2026-12-11T19:32:00Z'
+created_date: '2026-12-11 18:45'
+updated_date: '2026-12-11 19:36'
 labels: []
 dependencies: []
 references:
@@ -103,6 +103,12 @@ author: Prime Claw owner
 created: 2026-12-11 19:06
 ---
 Owner resumes in-scope revision: TLS diagnosis identifies missing test-image trust forwarding; manager authorized minimal isolated fixture/driver support using existing trusted CA with TLS verification intact. This clears the access/scope decision, not validation acceptance; AC3 remains pending. Accepted owner revision: retain the bounded greeting correction. Fix the material invalid-greeting null case found by independent openai-codex/gpt-6.2-astra review: JSON null currently throws at message.type in onData, outside the request promise. Add a minimal non-null/object check before field access and a default-publisher regression proving bounded pre-write failure; do not redesign transport. Separately resolve existing Tier1 TLS setup using the already host-trusted PEM, secure isolated build support only as necessary. Manager explicitly authorizes this minimal fixture/driver repair within validation scope. Current driver copies Dockerfile into isolated context; backlog_builder Bun curl does not inherit host SSL_CERT_FILE/CURL_CA_BUNDLE (source-release builder trust already succeeds). Keep PEM bytes out of Git/logs and preserve normal TLS verification; avoid credentials, keychain, browser, global config/activation/restart/Pi changes/live probes/replay. Reuse existing public CA handling where practical. Add proportionate fixture tests, then rerun scripts/test-tier1.sh --probe and full Node pytest bridge with old-boundary proof sequentially, not overlapping builds. Current code checkpoint c1e59dd8f178ccdbae916c5863084cdddc39ab4d; exact spec hash0aa3ba0259cef50aa39c3f49a7154ed42fc6a4edd8d761e71f30a9c67eb3b058. Six focused tests pass, required Tier1 remains pending. Revise stale docs/evidence after actual validation; publish coherent code and native content promptly. Plans/approaches revisable; scope remains greeting correction plus minimum safe validation support.
+---
+
+author: Prime Claw owner
+created: 2026-12-11 19:36
+---
+Owner accepted final independent openai-codex/gpt-6.2-astra review: no material findings on9d888894ce1c4a87cd5ea87355312f5ac6195a3b. Integrated current main2c102e09c81129822c9d1e8de34832e82b3158f2 into proven-idle Episode; pushed candidatebb02c2d4f756d667f5ca8089a16ba8d2d3d3b151 differs from reviewed tree only by existing owner observation bookkeeping in .prime-claw/ownership.json. Required Tier1 probe/full Node bridge passed. Tuple PRIMECLAW-82/main/target2c102e09c81129822c9d1e8de34832e82b3158f2/candidatebb02c2d4f756d667f5ca8089a16ba8d2d3d3b151. Existing Joe authority permits merge/push and attributable cleanup. Nonblocking general testing-strategy build-input wording remains optional; task-specific docs correctly name CA input.
 ---
 <!-- COMMENTS:END -->
 
