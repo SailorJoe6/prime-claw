@@ -4,6 +4,7 @@ title: Allow 15 seconds for Episode daemon greetings
 status: In Design
 assignee: []
 created_date: '2026-12-11 18:45'
+updated_date: '2026-12-11 18:46'
 labels: []
 dependencies: []
 references:
@@ -33,7 +34,7 @@ Verified source context at primary main 42dc8de02ea91d4e132ccceb14924eba30a5ae41
 
 File-level provenance: canonical source SHA256 624a48cd8ee5ba00582543c61d82a18f7d1285b9a3625cb9c1637555f964835c differs from installed ~/.prime/agent/extension-support/spec-episode.ts SHA256 898e8466f3309c3366276b93dbadfeac6b9ef20ebf81b823c0886397500a6e57. Installed bytes exactly match that source file at historical commit fa2bc6ddf697034e7573452162e6c2d085f572c2 (Git blob db13721c40370005d881c826ba0665b4037f5ee7). Both contain the 3-second default. This proves historical file content only, not full installed-generation provenance or the code loaded by a running process. Native Pi fixes do not automatically alter this Claw-owned implementation or its installed copy.
 
-Authoring only is authorized now. Stop for specification review. This task does not authorize implementation, Episode allocation, native Pi edits, live/shared-daemon probes or assignment replay, global apply/check, activation, restart, or release. Candidate plugin validation must use the repository’s prescribed isolated Docker workflow. Later runtime activation and loaded-generation UAT require their own authority. No matching existing Claw task or greeting owner was found in the synchronized editable task store and ownership registry at authoring time. Historical lookup limits are not a reason to reopen unrelated PRIMECLAW-18, 62, or 79.
+Joe subsequently authorized the delegated engineer to plan, implement, validate, independently review, merge to canonical main, and publish this exact task without redundant phase approval. The bounded change will use direct tracked implementation in the existing primary checkout; no Episode allocation is requested. Native Pi edits, live/shared-daemon probes or assignment replay, global apply/check, activation, restart, and release remain outside scope. Candidate plugin validation must use the repository’s prescribed isolated Docker workflow. Later runtime activation and loaded-generation UAT require their own authority. No matching existing Claw task or greeting owner was found in the synchronized editable task store and ownership registry at authoring time. Historical lookup limits are not a reason to reopen unrelated PRIMECLAW-18, 62, or 79.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
