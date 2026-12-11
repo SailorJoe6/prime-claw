@@ -1,10 +1,10 @@
 ---
 id: PRIMECLAW-82
 title: Allow 15 seconds for Episode daemon greetings
-status: Blocked
+status: In Progress
 assignee: []
 created_date: '2026-12-11 18:45'
-updated_date: '2026-12-11 19:03'
+updated_date: '2026-12-11 19:06'
 labels: []
 dependencies: []
 references:
@@ -83,5 +83,11 @@ author: Prime Claw owner
 created: 2026-12-11 19:03
 ---
 Owner accepted the published validation blocker at task history cc0309096f9c45fb1efd37f7c312067ea1490409 and code c1e59dd8f178ccdbae916c5863084cdddc39ab4d. Required Tier1 image Bun download fails trusted TLS certificate validation; focused Docker regressions are not Tier1 acceptance. Independent review and scoped read-only TLS diagnosis are underway. Unblock: restore trusted build-time HTTPS and pass prescribed Docker Tier1 plus Node bridge; no TLS bypass or activation.
+---
+
+author: Prime Claw owner
+created: 2026-12-11 19:06
+---
+Owner resumes in-scope revision: TLS diagnosis identifies missing test-image trust forwarding; manager authorized minimal isolated fixture/driver support using existing trusted CA with TLS verification intact. This clears the access/scope decision, not validation acceptance; AC3 remains pending. Accepted owner revision: retain the bounded greeting correction. Fix the material invalid-greeting null case found by independent openai-codex/gpt-6.2-astra review: JSON null currently throws at message.type in onData, outside the request promise. Add a minimal non-null/object check before field access and a default-publisher regression proving bounded pre-write failure; do not redesign transport. Separately resolve existing Tier1 TLS setup using the already host-trusted PEM, secure isolated build support only as necessary. Manager explicitly authorizes this minimal fixture/driver repair within validation scope. Current driver copies Dockerfile into isolated context; backlog_builder Bun curl does not inherit host SSL_CERT_FILE/CURL_CA_BUNDLE (source-release builder trust already succeeds). Keep PEM bytes out of Git/logs and preserve normal TLS verification; avoid credentials, keychain, browser, global config/activation/restart/Pi changes/live probes/replay. Reuse existing public CA handling where practical. Add proportionate fixture tests, then rerun scripts/test-tier1.sh --probe and full Node pytest bridge with old-boundary proof sequentially, not overlapping builds. Current code checkpoint c1e59dd8f178ccdbae916c5863084cdddc39ab4d; exact spec hash0aa3ba0259cef50aa39c3f49a7154ed42fc6a4edd8d761e71f30a9c67eb3b058. Six focused tests pass, required Tier1 remains pending. Revise stale docs/evidence after actual validation; publish coherent code and native content promptly. Plans/approaches revisable; scope remains greeting correction plus minimum safe validation support.
 ---
 <!-- COMMENTS:END -->
