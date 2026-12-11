@@ -4,7 +4,7 @@ title: Allow 15 seconds for Episode daemon greetings
 status: In Progress
 assignee: []
 created_date: 2026-12-11 18:45
-updated_date: '2026-12-11T18:50:00Z'
+updated_date: '2026-12-11T18:53:00Z'
 labels: []
 dependencies: []
 references:
@@ -16,6 +16,8 @@ references:
     daemon greetings)
   - >-
     https://github.com/PrimeIntellect-ai/prime-agent/blob/v0.10.0/crates/pa-cli/src/daemon_client.rs#L19-L23
+modified_files:
+  - src/prime-agent-plugin/extension-support/spec-episode.ts
 priority: p1
 type: bug
 ordinal: 166000
