@@ -4,7 +4,7 @@ title: Allow 15 seconds for Episode daemon greetings
 status: In Progress
 assignee: []
 created_date: 2026-12-11 18:45
-updated_date: '2026-12-11T18:57:00Z'
+updated_date: '2026-12-11T19:00:00Z'
 labels: []
 dependencies: []
 references:
@@ -16,6 +16,8 @@ references:
     daemon greetings)
   - >-
     https://github.com/PrimeIntellect-ai/prime-agent/blob/v0.10.0/crates/pa-cli/src/daemon_client.rs#L19-L23
+documentation:
+  - docs/episode-daemon-transport.md
 modified_files:
   - src/prime-agent-plugin/extension-support/spec-episode.ts
   - tests/spec_episode_extension.test.mjs
@@ -44,8 +46,8 @@ Joe subsequently authorized the delegated engineer to plan, implement, validate,
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Claw’s independently implemented Episode daemon transport accepts a complete valid hello after 3 seconds and before its 15-second greeting deadline through the default PrimeSessionPublisher path. Socket-connect and subsequent request budgets remain distinct and unchanged; ordinary in-process plugin calls are not rerouted.
-- [ ] #2 Focused isolated regression tests demonstrate that the old 3-second greeting boundary fails the delayed-valid case and the correction passes it. Cover valid split hello frames, bounded missing or invalid hello, and early close, with no command write before a valid hello and no duplicate or replay of a synthetic mutation.
+- [x] #1 Claw’s independently implemented Episode daemon transport accepts a complete valid hello after 3 seconds and before its 15-second greeting deadline through the default PrimeSessionPublisher path. Socket-connect and subsequent request budgets remain distinct and unchanged; ordinary in-process plugin calls are not rerouted.
+- [x] #2 Focused isolated regression tests demonstrate that the old 3-second greeting boundary fails the delayed-valid case and the correction passes it. Cover valid split hello frames, bounded missing or invalid hello, and early close, with no command write before a valid hello and no duplicate or replay of a synthetic mutation.
 - [ ] #3 Required Docker Tier 1 validation passes for plugin-source changes. Record exact tested source and focused regression evidence, external alignment with PAPI-319, and the limits of installed-file versus running-generation provenance. Do not claim incident root cause, live recovery, installed activation, or loaded-generation success from candidate tests.
 <!-- AC:END -->
 
@@ -57,3 +59,17 @@ Joe subsequently authorized the delegated engineer to plan, implement, validate,
 3. Run the focused regressions and required Docker Tier 1 probe using candidate isolation only. Record exact source/test evidence and a short transport note under docs; PAPI-319 is external alignment, not a local dependency or authority to modify Pi. Do not infer incident causation or runtime activation.
 4. Obtain independent same-provider review, resolve concrete in-scope findings, publish the code candidate, merge to canonical main and push under Joe’s existing authority. Publish current task evidence/status through native Backlog exact-ticket-only independent history. No global activation, restart or historical replay.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented one bounded transport slice: only the hello timer changes from the socket-connect timeout to 15_000; connect remains 3000 and command result remains 30_000. Added six default PrimeSessionPublisher synthetic-socket cases and a disposable old-boundary proof in the Tier 1 bridge; documented behavior/evidence in docs/episode-daemon-transport.md.
+
+Verified focused evidence: offline read-only Docker image sha256:2fb08c86fef6ba9364a528326baa72c6127fc99614e58e1a4355066a9614e715 runs actual candidate source SHA256 0aa3ba0259cef50aa39c3f49a7154ed42fc6a4edd8d761e71f30a9c67eb3b058. Six greeting tests pass, including real 3.2-second delayed whole/split hellos, missing, partial, invalid and early close. One synthetic mutation plus ACK only, no early write or retry. Disposable old-timeout copy fails delayed-valid at ~3.06s before command write; candidate delayed cases pass at ~3.28s. PAPI-319 is external alignment only, not authority for Pi edits.
+
+BLOCKER: Required Tier 1 validation has not passed. scripts/test-tier1.sh --probe was attempted; initial source-inventory failures came from a symlinked /var input (resolved to /private), followed by a missing-image inspection failure during overlapping builds. The prescribed pytest bridge then built the verified cwd-fix-v0.9.8-r1 source release successfully but failed building docker/test.Dockerfile before any test body. A bounded direct replay of that exact image build captured the concrete cause: curl (60), self-signed certificate in certificate chain, downloading https://bun.sh/install. No TLS verification bypass, global apply/check, live/shared-daemon probe, assignment replay, activation or restart occurred.
+
+Unblock condition: restore trusted TLS access for the existing Docker test-image build and rerun scripts/test-tier1.sh --probe plus python -m pytest tests/test_reviewed_plan_extension.py::test_spec_episode_node_suite -q -m container (the revised bridge includes old-boundary proof). The focused diagnostic is not a substitute for the required Tier 1 result. Leave AC3 unchecked; owner decides lifecycle status and review/merge readiness.
+
+Evidence: .test-results/20261211T185537Z-28750-886ad28e/tier1/{source-build.json,manifest.json,setup.log}; local diagnostic logs under /private/var/folders/4_/twy0wz3s1mq650wnqzn1b8rr0000gq/T/pc82-validation-h9h3zpa_/{focused.log,old-focused.log,build-diag.log,suite.log}. Full builder image identity: sha256:2fb08c86fef6ba9364a528326baa72c6127fc99614e58e1a4355066a9614e715. Historical installed file hashes identify content, not loaded/runtime generation. No incident root-cause or live recovery claim.
+<!-- SECTION:NOTES:END -->
