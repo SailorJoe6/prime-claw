@@ -5222,7 +5222,9 @@ test("retained version-1 real caller/publisher remains idle-only", async () => {
 
 // This is a test-owned Unix socket, not a daemon probe. Exercise real JSONL
 // framing/correlation/ACK writes through the normal registered tool wrapper.
-async function fakeHandoffDaemon(t, onCommand) {
+async function fakeHandoffDaemon(t, onCommand, onGreeting = (socket) => {
+  socket.write(`${JSON.stringify({ type: "daemon_hello", protocol: { name: "prime-agent.daemon", version: 7 } })}\n`);
+}) {
   const socketRoot = mkdtempSync(join(tmpdir(), "pc-wire-"));
   const socketPath = join(socketRoot, "daemon.sock");
   const frames = [], sockets = new Set(), timers = new Set(), waiters = [];
@@ -5242,7 +5244,7 @@ async function fakeHandoffDaemon(t, onCommand) {
     connections += 1; sockets.add(socket); socket.setEncoding("utf8");
     socket.on("error", () => {}); // A client timeout/close is deliberate in these tests.
     socket.on("close", () => sockets.delete(socket));
-    socket.write(`${JSON.stringify({ type: "daemon_hello", protocol: { name: "prime-agent.daemon", version: 7 } })}\n`);
+    onGreeting(socket, { later });
     let buffer = "";
     socket.on("data", (chunk) => {
       buffer += chunk;
@@ -5565,5 +5567,76 @@ for (const scenario of [
       assert.match(promptFrames[1].frame.command.message, /EXECUTE POLICY/);
       assert.equal(promptFrames[1].frame.command.message.includes(HANDOFF_WIRE_SENTINELS.prompt), false);
     }
+  });
+}
+
+
+// Real local socket, default publisher/client, no live daemon or provider.
+for (const scenario of ["delayed-valid", "delayed-split", "missing", "partial", "invalid", "early-close"]) {
+  test(`default publisher daemon greeting: ${scenario}`, { timeout: 10_000 }, async (t) => {
+    const valid = scenario.startsWith("delayed-");
+    const timers = [];
+    const nativeSetTimeout = globalThis.setTimeout;
+    t.mock.method(globalThis, "setTimeout", (callback, milliseconds, ...args) => {
+      timers.push(milliseconds);
+      // Only negative hello waits are shortened. Positive cases use real time
+      // beyond the old 3-second deadline; connect/request defaults stay real.
+      return nativeSetTimeout(callback, !valid && milliseconds === 15_000 ? 80 : milliseconds, ...args);
+    });
+    let helloCompleteAt;
+    const wire = await fakeHandoffDaemon(t, (socket, frame, { reply }) => {
+      assert.ok(helloCompleteAt !== undefined, "no command before complete valid hello");
+      reply(socket, frame, { data: frame.command.type === "list" ? { sessions: [] } : {} });
+    }, (socket, { later }) => {
+      const hello = `${JSON.stringify({ type: "daemon_hello", protocol: { name: "prime-agent.daemon", version: 7 } })}\n`;
+      if (valid) {
+        later(() => {
+          assert.equal(wire.frames.length, 0, "nothing written during delayed greeting");
+          if (scenario === "delayed-split") {
+            socket.write(hello.slice(0, -1)); // Valid JSON is not a complete JSONL frame yet.
+            later(() => {
+              assert.equal(wire.frames.length, 0, "no command before hello newline");
+              helloCompleteAt = Date.now(); socket.write("\n");
+            }, 60);
+          } else { helloCompleteAt = Date.now(); socket.write(hello); }
+        }, 3_200);
+      } else if (scenario === "partial") socket.write(hello.slice(0, -1));
+      else if (scenario === "invalid") later(() => socket.write(`${JSON.stringify({
+        type: "daemon_hello", protocol: { name: "wrong-protocol", version: 7 },
+      })}\n`), 10);
+      else if (scenario === "early-close") later(() => socket.end(), 10);
+    });
+    const previousSocket = process.env.PRIME_AGENT_INTERNAL_DAEMON_SUPERVISOR_SOCKET;
+    process.env.PRIME_AGENT_INTERNAL_DAEMON_SUPERVISOR_SOCKET = wire.socketPath;
+    t.after(() => {
+      if (previousSocket === undefined) delete process.env.PRIME_AGENT_INTERNAL_DAEMON_SUPERVISOR_SOCKET;
+      else process.env.PRIME_AGENT_INTERNAL_DAEMON_SUPERVISOR_SOCKET = previousSocket;
+    });
+    const publisher = new PrimeSessionPublisher(); // The actual default transport.
+    t.after(() => publisher.close());
+    const started = Date.now();
+    if (valid) {
+      assert.deepEqual(await publisher.list(), []); // Episode read preflight.
+      assert.ok(Date.now() - started >= 3_000);
+      const delivered = await publisher.deliverExecute("synthetic-route", "synthetic mutation");
+      assert.equal(delivered.execute.outcome, "admitted");
+      assert.equal(delivered.execute.transport.timeoutMs, 30_000);
+      await publisher.getState("synthetic-route"); // Same-socket read barrier after ACK.
+      assert.deepEqual(wire.frames.map(({ frame }) => frame.command.type), ["list", "prompt", "ack_result", "get_state"]);
+      assert.equal(wire.frames.filter(({ frame }) => frame.command.type === "prompt").length, 1);
+      assert.equal(wire.frames[2].frame.command.commandId, wire.frames[1].frame.id);
+      assert.ok(timers.includes(30_000), "unchanged subsequent request budget");
+    } else {
+      await assert.rejects(publisher.list(), (error) => {
+        assert.equal(error.transport.writeAttempted, false);
+        assert.equal(error.transport.cause, "connect_error");
+        return true;
+      });
+      assert.equal(wire.frames.length, 0, "no command or replay after rejected greeting");
+      assert.equal(timers.includes(30_000), false, "request budget starts only after hello");
+    }
+    assert.equal(wire.connections, 1, "one connection, no retry");
+    assert.ok(timers.includes(3_000), "unchanged socket-connect budget");
+    assert.ok(timers.includes(15_000), "default hello deadline is 15 seconds");
   });
 }

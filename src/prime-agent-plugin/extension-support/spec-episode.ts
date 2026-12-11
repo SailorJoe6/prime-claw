@@ -598,7 +598,7 @@ export class DaemonJsonlClient {
     });
     if (!this.protocolVersion) {
       await new Promise<void>((resolveHello, rejectHello) => {
-        const timer = setTimeout(() => rejectHello(new Error("Timed out waiting for Prime Agent daemon handshake")), timeoutMs);
+        const timer = setTimeout(() => rejectHello(new Error("Timed out waiting for Prime Agent daemon handshake")), 15_000);
         this.helloResolve = () => { clearTimeout(timer); resolveHello(); };
         this.helloReject = (error) => { clearTimeout(timer); rejectHello(error); };
         if (this.protocolVersion) this.helloResolve();

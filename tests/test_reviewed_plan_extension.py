@@ -23,9 +23,38 @@ def test_reviewed_plan_node_suite(tier1_container) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_spec_episode_node_suite(tier1_container) -> None:
+def test_spec_episode_node_suite(tier1_container, ctmp) -> None:
     result = tier1_container.run("node", "--experimental-strip-types", "--test", WS_SPEC_EPISODE_NODE_SUITE, timeout=180)
+    (ctmp / "candidate-node-suite.log").write_text(result.stdout + result.stderr)
     assert result.returncode == 0, result.stdout + result.stderr
+
+    # A disposable copy restores ONLY the previous hello timeout. The same
+    # default-publisher delayed-valid regression must fail before command write.
+    baseline = ctmp / "old-greeting-boundary"
+    script = """import pathlib, shutil, sys
+root = pathlib.Path(sys.argv[1])
+shutil.copytree('/workspace/src/prime-agent-plugin', root / 'src/prime-agent-plugin')
+(root / 'tests').mkdir()
+shutil.copyfile('/workspace/tests/spec_episode_extension.test.mjs', root / 'tests/spec_episode_extension.test.mjs')
+source = root / 'src/prime-agent-plugin/extension-support/spec-episode.ts'
+new = 'rejectHello(new Error("Timed out waiting for Prime Agent daemon handshake")), 15_000);'
+old = 'rejectHello(new Error("Timed out waiting for Prime Agent daemon handshake")), timeoutMs);'
+text = source.read_text()
+assert text.count(new) == 1
+source.write_text(text.replace(new, old))
+"""
+    prepared = tier1_container.run("python3", "-c", script, str(baseline))
+    assert prepared.returncode == 0, prepared.stdout + prepared.stderr
+    old = tier1_container.run(
+        "node", "--experimental-strip-types", "--test",
+        "--test-name-pattern=^default publisher daemon greeting: delayed-valid$",
+        str(baseline / "tests/spec_episode_extension.test.mjs"), timeout=30,
+    )
+    output = old.stdout + old.stderr
+    (ctmp / "old-boundary-node.log").write_text(output)
+    assert old.returncode == 1, output
+    assert "not ok" in output and "default publisher daemon greeting: delayed-valid" in output, output
+    assert "Prime Agent daemon connection failed before command write" in output, output
 
 
 def test_task_episode_ownership_node_suite(tier1_container) -> None:
