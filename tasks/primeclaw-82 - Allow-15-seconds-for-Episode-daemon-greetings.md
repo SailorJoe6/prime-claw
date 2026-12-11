@@ -4,7 +4,7 @@ title: Allow 15 seconds for Episode daemon greetings
 status: In Progress
 assignee: []
 created_date: 2026-12-11 18:45
-updated_date: '2026-12-11T18:55:00Z'
+updated_date: '2026-12-11T18:57:00Z'
 labels: []
 dependencies: []
 references:
@@ -20,6 +20,7 @@ modified_files:
   - src/prime-agent-plugin/extension-support/spec-episode.ts
   - tests/spec_episode_extension.test.mjs
   - docs/episode-daemon-transport.md
+  - tests/test_reviewed_plan_extension.py
 priority: p1
 type: bug
 ordinal: 166000
