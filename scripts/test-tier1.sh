@@ -358,9 +358,10 @@ WORKSPACE_BINDING="$(cd "$REPO_ROOT" && python3 -m scripts.testing.provenance \
 BUILD_CONTEXT="$TIER_DIR/build-context"
 mkdir -p "$BUILD_CONTEXT"
 cp "$WORKSPACE_SNAPSHOT/$DOCKERFILE" "$BUILD_CONTEXT/Dockerfile"
-IFS=$'\t' read -r DOCKERFILE_HASH BUILD_INPUT_HASH <<EOF
-$(cd "$REPO_ROOT" && python3 -m scripts.testing.provenance build-input "$BUILD_CONTEXT" Dockerfile)
-EOF
+BUILD_INPUT="$(cd "$REPO_ROOT" && python3 -m scripts.testing.tier1_image "$BUILD_CONTEXT")" \
+    || die "invalid Tier-1 public CA input"
+IFS=$'\t' read -r DOCKERFILE_HASH BUILD_INPUT_HASH <<<"$BUILD_INPUT"
+unset BUILD_INPUT
 IMAGE_TAG="prime-claw-test-tier1:${BUILD_INPUT_HASH:0:12}"
 echo "tier-1 driver: captured-tag=$IMAGE_TAG"
 IIDFILE="$TIER_DIR/image.iid"

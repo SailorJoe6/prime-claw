@@ -33,6 +33,7 @@ import pytest
 
 from scripts.testing import provenance
 from scripts.testing import source_builder
+from scripts.testing import tier1_image
 from scripts.testing import bounded as bounded_command
 
 
@@ -257,8 +258,7 @@ def _build_tier1_image(tier_cap: provenance.OwnedDirectory,
     build_context.mkdir()
     captured_dockerfile = workspace_snapshot / DOCKERFILE
     shutil.copy2(captured_dockerfile, build_context / "Dockerfile")
-    input_hash = provenance.hash_declared_inputs(build_context, ["Dockerfile"])
-    dockerfile_hash = provenance.sha256_file(build_context / "Dockerfile")
+    dockerfile_hash, input_hash = tier1_image.prepare_context(build_context)
     tag = f"{IMAGE_REPO}:{input_hash[:12]}"
     iidfile = tier_dir / "image.iid"
     started_at = provenance.utc_now()

@@ -5572,7 +5572,7 @@ for (const scenario of [
 
 
 // Real local socket, default publisher/client, no live daemon or provider.
-for (const scenario of ["delayed-valid", "delayed-split", "missing", "partial", "invalid", "early-close"]) {
+for (const scenario of ["delayed-valid", "delayed-split", "missing", "partial", "invalid", "null", "early-close"]) {
   test(`default publisher daemon greeting: ${scenario}`, { timeout: 10_000 }, async (t) => {
     const valid = scenario.startsWith("delayed-");
     const timers = [];
@@ -5604,6 +5604,7 @@ for (const scenario of ["delayed-valid", "delayed-split", "missing", "partial", 
       else if (scenario === "invalid") later(() => socket.write(`${JSON.stringify({
         type: "daemon_hello", protocol: { name: "wrong-protocol", version: 7 },
       })}\n`), 10);
+      else if (scenario === "null") later(() => socket.write("null\n"), 10);
       else if (scenario === "early-close") later(() => socket.end(), 10);
     });
     const previousSocket = process.env.PRIME_AGENT_INTERNAL_DAEMON_SUPERVISOR_SOCKET;

@@ -137,7 +137,7 @@ class TestExactImageBuild(unittest.TestCase):
                 image=build_image(tier, snapshot)
             context=tier/"build-context"
             self.assertEqual(image["dockerfile_sha256"],conftest.provenance.sha256_file(context/"Dockerfile"))
-            self.assertEqual(image["declared_input_sha256"],conftest.provenance.hash_declared_inputs(context,["Dockerfile"]))
+            self.assertEqual(image["declared_input_sha256"],conftest.provenance.hash_declared_inputs(context,["Dockerfile", "public-ca.pem"]))
 
     def test_unsafe_image_metadata_is_discarded_before_image_json_write(self):
         with tempfile.TemporaryDirectory() as td:

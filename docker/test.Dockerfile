@@ -27,6 +27,15 @@ ENV PATH="/usr/local/bun/bin:${PATH}"
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl git unzip \
     && rm -rf /var/lib/apt/lists/*
+# Optional validated host public roots, captured in the run-owned build context.
+# Empty input preserves normal image trust. Never disable TLS verification.
+COPY public-ca.pem /tmp/public-ca.pem
+RUN cat /tmp/public-ca.pem >> /etc/ssl/certs/ca-certificates.crt \
+    && rm -f /tmp/public-ca.pem
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+    CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
+    NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt \
+    GIT_SSL_CAINFO=/etc/ssl/certs/ca-certificates.crt
 RUN curl -fsSL https://bun.sh/install | bash -s "bun-v${BUN_VERSION}" \
     && test "$(bun --version)" = "$BUN_VERSION"
 RUN set -eux; \
@@ -71,6 +80,16 @@ RUN apt-get update \
         libxrandr2 \
         util-linux \
     && rm -rf /var/lib/apt/lists/*
+
+# Optional validated host public roots, captured in the run-owned build context.
+# Empty input preserves normal image trust. Never disable TLS verification.
+COPY public-ca.pem /tmp/public-ca.pem
+RUN cat /tmp/public-ca.pem >> /etc/ssl/certs/ca-certificates.crt \
+    && rm -f /tmp/public-ca.pem
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+    CURL_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
+    NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt \
+    GIT_SSL_CAINFO=/etc/ssl/certs/ca-certificates.crt
 
 # --- Node.js 22.x (prime-agent prerequisite: >= 22.8) via NodeSource. ---
 RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \

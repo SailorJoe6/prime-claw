@@ -674,6 +674,7 @@ export class DaemonJsonlClient {
       this.lineBuffer = this.lineBuffer.slice(newline + 1);
       let message: DaemonResponse;
       try { message = JSON.parse(line); } catch { continue; }
+      if (message === null || typeof message !== "object") continue;
       if (message.type === "daemon_hello") {
         const version = message.protocol?.version;
         if (message.protocol?.name !== PROTOCOL_NAME || typeof version !== "number" || version < 7) {

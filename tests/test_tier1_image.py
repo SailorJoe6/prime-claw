@@ -21,7 +21,7 @@ class TestTier1Dockerfile(unittest.TestCase):
         self.assertIsNone(re.search(r"^ADD\b",instructions,re.M))
         copies=re.findall(r"^COPY\s+(.+)$",instructions,re.M)
         self.assertTrue(copies)
-        self.assertTrue(all(value.startswith("--from=") for value in copies))
+        self.assertTrue(all(value.startswith("--from=") or value == "public-ca.pem /tmp/public-ca.pem" for value in copies))
     def test_runtime_stage_stays_slim_and_does_not_retain_bun(self):
         text=DOCKERFILE.read_text()
         runtime=text.split("FROM ubuntu:24.04 AS tier1_runtime",1)[1]
