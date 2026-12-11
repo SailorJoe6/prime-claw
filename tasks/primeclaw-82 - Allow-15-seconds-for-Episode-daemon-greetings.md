@@ -1,10 +1,10 @@
 ---
 id: PRIMECLAW-82
 title: Allow 15 seconds for Episode daemon greetings
-status: In Planning
+status: In Progress
 assignee: []
-created_date: '2026-12-11 18:45'
-updated_date: '2026-12-11 18:48'
+created_date: 2026-12-11 18:45
+updated_date: '2026-12-11T18:50:00Z'
 labels: []
 dependencies: []
 references:
