@@ -50,19 +50,19 @@
       "ownerSessionId": "01a2665b-b2c4-7655-bc14-0ec434d15ab7",
       "taskId": "PRIMECLAW-82",
       "taskPath": ".backlog/tasks/primeclaw-82 - Allow-15-seconds-for-Episode-daemon-greetings.md",
-      "providerRevision": "ba5b0758cef5f9ebcdba8f9530c2bc6461802c44",
+      "providerRevision": "6cd0261304005e003f49aa40fbe0d0ed3e8b0659",
       "taskEvidence": {
         "kind": "backlog-git",
         "repository": {
           "topology": "independent",
           "identity": "8d055564e068209c019fac18772556ba09583282363fa9d4ab7dfbf7e0094d2d"
         },
-        "commit": "ba5b0758cef5f9ebcdba8f9530c2bc6461802c44",
+        "commit": "6cd0261304005e003f49aa40fbe0d0ed3e8b0659",
         "path": "tasks/primeclaw-82 - Allow-15-seconds-for-Episode-daemon-greetings.md"
       },
       "baseRef": "42dc8de02ea91d4e132ccceb14924eba30a5ae41",
       "createdAt": "2026-12-11T18:50:59.248Z",
-      "updatedAt": "2026-12-11T18:51:32.522Z",
+      "updatedAt": "2026-12-11T19:07:07.243Z",
       "integrationBranch": "main",
       "projectSetupId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf",
       "worktreeName": "prime-claw-primeclaw-82-episode-c751aa1f",
@@ -70,7 +70,7 @@
       "worktreeIdentity": "wt2:local:ded651c8-d08c-4709-9fbb-f15a88eaa99e",
       "worktree": "/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-82-episode-c751aa1f",
       "branch": "JLanders/prime-claw-primeclaw-82-episode-c751aa1f",
-      "head": "42dc8de02ea91d4e132ccceb14924eba30a5ae41",
+      "head": "c1e59dd8f178ccdbae916c5863084cdddc39ab4d",
       "launchAutomationName": "prime-claw-launch-c751aa1f-2b53-4b01-82ac-404d94712194",
       "episodeId": "01a26672-1e99-708a-982f-5a61c9af4fe0",
       "episodeSessionFile": "/Users/jlanders/.prime/agent/sessions/01a26672-1e99-708a-982f-5a61c9af4fe0.jsonl",
