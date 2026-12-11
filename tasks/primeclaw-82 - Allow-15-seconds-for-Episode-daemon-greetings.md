@@ -26,6 +26,7 @@ modified_files:
   - scripts/testing/tier1_image.py
   - tests/conftest.py
   - scripts/test-tier1.sh
+  - docker/test.Dockerfile
 priority: p1
 type: bug
 ordinal: 166000
