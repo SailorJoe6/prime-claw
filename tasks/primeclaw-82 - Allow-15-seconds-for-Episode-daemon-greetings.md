@@ -1,10 +1,10 @@
 ---
 id: PRIMECLAW-82
 title: Allow 15 seconds for Episode daemon greetings
-status: In Progress
+status: Blocked
 assignee: []
-created_date: 2026-12-11 18:45
-updated_date: '2026-12-11T19:00:00Z'
+created_date: '2026-12-11 18:45'
+updated_date: '2026-12-11 19:03'
 labels: []
 dependencies: []
 references:
@@ -75,3 +75,13 @@ Evidence: .test-results/20261211T185537Z-28750-886ad28e/tier1/{source-build.json
 
 Published resumable code checkpoint c1e59dd8f178ccdbae916c5863084cdddc39ab4d on JLanders/prime-claw-primeclaw-82-episode-c751aa1f; push succeeded and code working tree is clean/up to date with origin. Required git pull --rebase origin main advanced the parent before publication; the tested spec-episode.ts SHA256 remains 0aa3ba0259cef50aa39c3f49a7154ed42fc6a4edd8d761e71f30a9c67eb3b058. No task files entered the code commit. This is a blocked resumable checkpoint, not a Tier 1-passed candidate or merge-ready report. Full suite bridge (including its added baseline orchestration) still needs prescribed execution after TLS repair. Owner retains status and disposition.
 <!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+author: Prime Claw owner
+created: 2026-12-11 19:03
+---
+Owner accepted the published validation blocker at task history cc0309096f9c45fb1efd37f7c312067ea1490409 and code c1e59dd8f178ccdbae916c5863084cdddc39ab4d. Required Tier1 image Bun download fails trusted TLS certificate validation; focused Docker regressions are not Tier1 acceptance. Independent review and scoped read-only TLS diagnosis are underway. Unblock: restore trusted build-time HTTPS and pass prescribed Docker Tier1 plus Node bridge; no TLS bypass or activation.
+---
+<!-- COMMENTS:END -->
