@@ -1,10 +1,10 @@
 ---
 id: PRIMECLAW-82
 title: Allow 15 seconds for Episode daemon greetings
-status: In Design
+status: In Planning
 assignee: []
 created_date: '2026-12-11 18:45'
-updated_date: '2026-12-11 18:46'
+updated_date: '2026-12-11 18:48'
 labels: []
 dependencies: []
 references:
@@ -34,7 +34,7 @@ Verified source context at primary main 42dc8de02ea91d4e132ccceb14924eba30a5ae41
 
 File-level provenance: canonical source SHA256 624a48cd8ee5ba00582543c61d82a18f7d1285b9a3625cb9c1637555f964835c differs from installed ~/.prime/agent/extension-support/spec-episode.ts SHA256 898e8466f3309c3366276b93dbadfeac6b9ef20ebf81b823c0886397500a6e57. Installed bytes exactly match that source file at historical commit fa2bc6ddf697034e7573452162e6c2d085f572c2 (Git blob db13721c40370005d881c826ba0665b4037f5ee7). Both contain the 3-second default. This proves historical file content only, not full installed-generation provenance or the code loaded by a running process. Native Pi fixes do not automatically alter this Claw-owned implementation or its installed copy.
 
-Joe subsequently authorized the delegated engineer to plan, implement, validate, independently review, merge to canonical main, and publish this exact task without redundant phase approval. The bounded change will use direct tracked implementation in the existing primary checkout; no Episode allocation is requested. Native Pi edits, live/shared-daemon probes or assignment replay, global apply/check, activation, restart, and release remain outside scope. Candidate plugin validation must use the repository’s prescribed isolated Docker workflow. Later runtime activation and loaded-generation UAT require their own authority. No matching existing Claw task or greeting owner was found in the synchronized editable task store and ownership registry at authoring time. Historical lookup limits are not a reason to reopen unrelated PRIMECLAW-18, 62, or 79.
+Joe subsequently authorized the delegated engineer to plan, implement, validate, independently review, merge to canonical main, and publish this exact task without redundant phase approval. Joe later explicitly allowed Episode placement and the manager prefers an isolated Episode before implementation. No implementation or allocation has begun; use the supported implement-task readiness path after this plan is published. Native Pi edits, live/shared-daemon probes or assignment replay, global apply/check, activation, restart, and release remain outside scope. Candidate plugin validation must use the repository’s prescribed isolated Docker workflow. Later runtime activation and loaded-generation UAT require their own authority. No matching existing Claw task or greeting owner was found in the synchronized editable task store and ownership registry at authoring time. Historical lookup limits are not a reason to reopen unrelated PRIMECLAW-18, 62, or 79.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -43,3 +43,12 @@ Joe subsequently authorized the delegated engineer to plan, implement, validate,
 - [ ] #2 Focused isolated regression tests demonstrate that the old 3-second greeting boundary fails the delayed-valid case and the correction passes it. Cover valid split hello frames, bounded missing or invalid hello, and early close, with no command write before a valid hello and no duplicate or replay of a synthetic mutation.
 - [ ] #3 Required Docker Tier 1 validation passes for plugin-source changes. Record exact tested source and focused regression evidence, external alignment with PAPI-319, and the limits of installed-file versus running-generation provenance. Do not claim incident root cause, live recovery, installed activation, or loaded-generation success from candidate tests.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. In spec-episode.ts, separate the daemon hello deadline from socket connect: retain the 3-second socket-connect default, allow 15 seconds for a complete valid daemon hello, and retain the later 30-second request default. Keep wire format, ACK/delivery outcomes, command ordering, and no replay behavior unchanged.
+2. Add focused isolated Unix-socket regression coverage through the default PrimeSessionPublisher transport for a valid greeting delayed beyond 3 seconds (including split frames), missing/invalid greeting and early close. Assert no command before valid hello and one synthetic mutation only; prove the delayed-valid case fails against the old boundary. Reuse existing synthetic transport fixtures where practical. Test-only shortened timers may bound negative cases while asserting real default timer values.
+3. Run the focused regressions and required Docker Tier 1 probe using candidate isolation only. Record exact source/test evidence and a short transport note under docs; PAPI-319 is external alignment, not a local dependency or authority to modify Pi. Do not infer incident causation or runtime activation.
+4. Obtain independent same-provider review, resolve concrete in-scope findings, publish the code candidate, merge to canonical main and push under Joe’s existing authority. Publish current task evidence/status through native Backlog exact-ticket-only independent history. No global activation, restart or historical replay.
+<!-- SECTION:PLAN:END -->
