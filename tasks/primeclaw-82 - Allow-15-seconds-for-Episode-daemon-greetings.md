@@ -1,10 +1,10 @@
 ---
 id: PRIMECLAW-82
 title: Allow 15 seconds for Episode daemon greetings
-status: Ready for Merge
+status: Done
 assignee: []
 created_date: '2026-12-11 18:45'
-updated_date: '2026-12-11 19:36'
+updated_date: '2026-12-11 19:37'
 labels: []
 dependencies: []
 references:
@@ -109,6 +109,12 @@ author: Prime Claw owner
 created: 2026-12-11 19:36
 ---
 Owner accepted final independent openai-codex/gpt-6.2-astra review: no material findings on9d888894ce1c4a87cd5ea87355312f5ac6195a3b. Integrated current main2c102e09c81129822c9d1e8de34832e82b3158f2 into proven-idle Episode; pushed candidatebb02c2d4f756d667f5ca8089a16ba8d2d3d3b151 differs from reviewed tree only by existing owner observation bookkeeping in .prime-claw/ownership.json. Required Tier1 probe/full Node bridge passed. Tuple PRIMECLAW-82/main/target2c102e09c81129822c9d1e8de34832e82b3158f2/candidatebb02c2d4f756d667f5ca8089a16ba8d2d3d3b151. Existing Joe authority permits merge/push and attributable cleanup. Nonblocking general testing-strategy build-input wording remains optional; task-specific docs correctly name CA input.
+---
+
+author: Prime Claw owner
+created: 2026-12-11 19:37
+---
+Owner merged authorized tuple PRIMECLAW-82/main/target2c102e09c81129822c9d1e8de34832e82b3158f2/candidatebb02c2d4f756d667f5ca8089a16ba8d2d3d3b151 via fast-forward; normal push succeeded and local/upstream/direct origin main equal candidate. Fresh provider list proved exact Episode and explicit child idle/no unfinished or queued work before merge. Final Astra review no material findings; required Docker probe/full Node bridge passed. Unrelated primary templates.json bytes and index preserved unchanged by ordinary Git fast-forward; no stash/reset/absorption. No activation/restart or incident-causation claim. Proceeding with already-authorized attributable merged cleanup.
 ---
 <!-- COMMENTS:END -->
 
