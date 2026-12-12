@@ -1,10 +1,10 @@
 ---
 id: PRIMECLAW-76
 title: Recover Episode cleanup when upstream branch deletion is blocked
-status: In Planning
+status: In Progress
 assignee: []
-created_date: '2026-11-25 13:36'
-updated_date: '2026-12-12 16:47'
+created_date: 2026-11-25 13:36
+updated_date: '2026-12-12T16:51:00Z'
 labels: []
 dependencies: []
 references:
