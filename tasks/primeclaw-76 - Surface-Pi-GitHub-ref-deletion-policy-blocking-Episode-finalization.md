@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T17:58:00Z'
+updated_date: '2026-12-12T18:03:00Z'
 labels: []
 dependencies: []
 references:
@@ -110,4 +110,6 @@ Slice 2 published for owner review; task remains In Progress and no full-task co
 Slice 3 starts from accepted dad83b82 / published task 6fe5602f. Reuse native cleanup inspection to detect worktree locks and existing identity/liveness/ref/terminal/dirt blockers early. Move selected upstream action and verified readback ahead of nested task-clone/runtime deletion; retain mutation-boundary checks and truthful late partial-state continuation. No atomic preflight/rollback, new store/framework, force/bypass, activation or live cleanup. Original base and owner binding remain unchanged despite primary main advancing for PRIMECLAW-83.
 
 Slice 3 review checkpoint: independent read-only openai-codex/gpt-6.2-astra review identified disposition presence/absence drift ignored at runtime retirement and a known Git-local populated-submodule blocker discovered too late. Both are in-scope early-check gaps, now addressed with the existing disposition check at descendant/root boundaries and a local-only native submodule-status check. Updated a stale fixed-list-count test to target foreign route identity directly. Initial Docker run was deliberately stopped (-15) for these corrections; no validation success claimed. New run will validate the corrected same slice.
+
+Slice 3 corrected regression run completed: all new ordering/early-check/ref-disposition and continuation cases pass. Episode suite 414/420 passed; six failures are two existing Beads test blocks still expecting runtime-before-upstream ordering (four failing subtests plus their parent and the merged case). Updated only those expected orders. Reviewed-plan remains 68/69 with the same known baseline prose-description assertion. Evidence: .test-results/primeclaw76-ordering/regressions-rerun.log and .test-results/20261212T175820Z-67100-3327f6ab/tier1/manifest.json. Independent follow-up static review confirms both concrete corrections and the route-fixture fix, with no material new defect found. No full validation/publication/activation claim yet.
 <!-- SECTION:NOTES:END -->
