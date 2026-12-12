@@ -26,6 +26,7 @@ modified_files:
   - src/prime-agent-plugin/skills/project-templates/execute.md
   - src/prime-agent-plugin/workflows/handoff.md
   - REQUIREMENTS.md
+  - AGENTS.md
 type: task
 ordinal: 167000
 ---
