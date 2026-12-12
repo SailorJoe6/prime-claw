@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T17:12:00Z'
+updated_date: '2026-12-12T17:19:00Z'
 labels: []
 dependencies: []
 references:
@@ -95,4 +95,6 @@ Validation: scripts/test-tier1.sh --probe PASS using an independently verified c
 Regression command: uv run --with pytest --with pyyaml python -m pytest tests/test_reviewed_plan_extension.py -q -m container -k "test_spec_episode_node_suite or test_reviewed_plan_node_suite". Episode suite PASS, including the old-greeting-boundary negative control; reviewed-plan suite 68/69 PASS, with one unchanged baseline failure at tests/reviewed_plan_extension.test.mjs:754 (expected guidance description "Compaction focus text", actual "Bounded focus: compaction for ordinary handoff, current execution for execute-only"). A disposable offline Docker baseline copy with the original spec-episode.ts reproduces the same exact failure. Both failing assertion file and tool implementation match owned base b9f2fc48b8f678761ec175bcd9ded7e21bedb0f9 byte-for-byte. Evidence: .test-results/primeclaw76-reporting/regressions.log and baseline-guidance.log; tier-1 fixture manifest .test-results/20261212T170523Z-38766-72be3a2d/tier1/manifest.json records the broader run as failed. Initial bare python3 lacked pytest; uv's project test environment supplied pytest/PyYAML without kernel installation.
 Read-only inherited-provider subagent review found no scoped code defect and one overly broad documentation claim; corrected it to apply only to exceptions reaching this finalizer. Existing adapter delete-then-nonzero conversion is deliberately unchanged in this slice.
 Remaining approved work: explicit upstream-retention/separate-removal choice and exact-ref verification; early known-removability checks/reordering; nonforced Orca removal and branch dispositions; associated owner guidance and regressions. PAPI-64 confirmation repair and real foreign/unproved identities remain separate. This is a partial reporting slice, not the full task candidate or activation. Next boundary: owning Conversation reviews this exact commit and selects the next in-scope slice. Merge/release/global installation/restart/UAT/live historical cleanup require their separate authority; none performed.
+
+Slice 2 begins from the owner-accepted reporting commit 4e57b7dd. Add explicit delete (default), retain-at-expected-head, and verify-absent upstream disposition through the existing tool/finalizer/adapter. Keep semantic terminal eligibility and gh/glab authorization in editable guidance. Include nonforced Orca worktree separation because retention must not rely on forced/provider branch retirement. Early-check/reordering work remains separate unless needed for this bounded slice. Use disposable Docker validation only; no live cleanup or activation.
 <!-- SECTION:NOTES:END -->
