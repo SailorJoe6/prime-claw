@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T17:17:00Z'
+updated_date: '2026-12-12T17:18:00Z'
 labels: []
 dependencies: []
 references:
@@ -206,4 +206,12 @@ Slice 2 validation complete. Commands used with TIER1_ENV_FILE=/Users/jlanders/c
 Native authoring fixture now saves an unfinished discovery outcome/open question, revises the same task, records scripted ordinary/Episode content checkpoints, rereads living plan/notes from fresh CLI processes and preserves unrelated staged/working bytes with exact-task-only commits. Native compaction suite uses synthetic providers and retained-owner fixtures to prove actual compaction/reinjection mechanics; it is not task-native model adherence. Focused static command selected tests/test_implementation_placement.py plus discovery_checkpoint, binds_one_exact, supported_specification_fields and distinct_discovery_modes cases in test_future_plan_skills.py => 12 passed. Wider command: tmp/test-venv/bin/python -m pytest -q tests/test_implementation_placement.py tests/test_future_plan_skills.py -m "not container" => 43 passed/3 failed/3 deselected; the same three failures reproduced on tmp/baseline from exact b9f2fc48 with 2 passing parameter cases. Logs: tmp/primeclaw83-slice2-{static2,baseline-static,authoring,compaction,tier1}.log. The initial unmarked compaction invocation skipped both tests; only the explicit -m container rerun is claimed as proof.
 
 Standalone command tmp/test-venv/bin/python -m pytest -q -m container tests/test_reviewed_plan_source_loader.py::test_native_observation_entry_durable_cross_worktree_repl --basetemp=tmp/primeclaw83-slice2-native failed before candidate actions: GitHub clone certificate verification in its separate source-loader Docker build. Full build evidence is tmp/primeclaw83-slice2-native/test_native_observation_entry_0/build.stderr. No TLS bypass, host credentials, unrelated repair or live deployment. docs/backlog.md records results and limits. Remaining model-backed acceptance gap is explicit in the current plan; do not repeat completed implementation or claim all AC fulfilled.
+
+Slice 2 publication verified: code 28dc3542fda298f170430eb0b9404c7fac65a746 pushed non-force, direct remote ref matches, git pull --rebase reports up to date and code worktree/index are clean. Exactly four intended files committed; independent task content is separate. All validation handles finished, research child deleted and wait heartbeat removed. Stop after this bounded slice for Conversation review; no further implementation/activation or workflow replay.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Reviewable PRIMECLAW-83 slice 2 (not full task acceptance): published code 28dc3542fda298f170430eb0b9404c7fac65a746 on JLanders/prime-claw-primeclaw-83-episode-0c53a484. Discovery checkpoint contradiction repaired in shipped design/spec-it-out without repeating slice 1 or adding runtime machinery. Focused static 12 passed; wider static 43 passed/3 baseline-reproduced failures/3 deselected; Docker probe plus native authoring (1) and native compaction/reinjection (2) passed with verified teardown. Standalone source-loader test hit pre-action GitHub TLS build failure; recorded without bypass. Model-chosen ordinary/Episode behavior and task-semantic fresh-session continuity remain unproven; current offline fixtures cannot supply that model route, and no live activation is authorized. Remains In Progress with all AC unchecked for owning Conversation review. No merge, lifecycle promotion, global activation, allocation or extra assignment. Current living plan, docs and notes identify remaining acceptance evidence and do not repeat completed implementation.
+<!-- SECTION:FINAL_SUMMARY:END -->
