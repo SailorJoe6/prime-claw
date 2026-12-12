@@ -25,6 +25,7 @@ modified_files:
   - src/prime-agent-plugin/extension-support/task-episode-cleanup.ts
   - src/prime-agent-plugin/extensions/reviewed-plan.ts
   - src/prime-agent-plugin/skills/prime-claw-oversee-episode/SKILL.md
+  - REQUIREMENTS.md
 priority: p1
 type: bug
 ordinal: 160000
