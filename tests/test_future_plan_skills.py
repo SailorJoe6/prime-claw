@@ -10,6 +10,20 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ("design", "spec-it-out")
 
+@pytest.mark.parametrize("skill_name", SKILLS)
+def test_discovery_checkpoint_does_not_require_a_finished_specification(skill_name: str) -> None:
+    text = " ".join(project_skill(skill_name).read_text().split())
+    assert "Native work tracking" in text and "/skill:implement-task" in text
+    assert "search for an appropriate existing `In Design` outcome ticket" in text
+    assert "meaningful discovery checkpoint" in text
+    assert "even while material product questions remain open" in text
+    assert "unfinished specification" in text and "next open question" in text
+    assert "Pure questions and standalone exploration do not need a ticket" in text
+    assert "never switch its bound task" in text
+    assert "only after the specification is ready to save" not in text
+    assert "do not advance to planning or implementation" in text
+
+
 def project_skill(name: str) -> Path:
     return ROOT / "src" / "prime-agent-plugin" / "skills" / "project-templates" / f"{name}.md"
 
@@ -123,9 +137,11 @@ def test_documented_task_authoring_cli_sequence_is_atomic_and_task_only(tier1_co
     (ctmp / "unrelated.txt").write_text("unrelated working change\n")
     unrelated_index = native("git", "diff", "--cached", "--binary").stdout
 
+    # Discovery can be durable before a material product question is answered.
+    discovery = "Outcome: export a report. Unfinished specification. Open question: CSV or JSON?"
     created = native(
         backlog, "task", "create", "Fixture work",
-        "--status", "In Design", "--description", "Initial outcome",
+        "--status", "In Design", "--description", discovery,
         "--ac", "Observable result", "--ref", "PRIMECLAW-OTHER",
         "--doc", "docs/example.md", "--plain",
     )
@@ -142,7 +158,7 @@ def test_documented_task_authoring_cli_sequence_is_atomic_and_task_only(tier1_co
     task_path = ctmp / task["path"]
     assert task["id"] == task_id
     assert task["status"] == "In Design"
-    assert task["description"] == "Initial outcome"
+    assert task["description"] == discovery
     assert [item["text"] for item in task["acceptanceCriteria"]] == ["Observable result"]
     assert task["references"] == ["PRIMECLAW-OTHER"]
     assert task["documentation"] == ["docs/example.md"]
@@ -184,6 +200,37 @@ def test_documented_task_authoring_cli_sequence_is_atomic_and_task_only(tier1_co
     assert (ctmp / "unrelated.txt").read_text() == "unrelated working change\n"
 
 
+    # Script ordinary and Episode content checkpoints through real native CLI
+    # processes. This tests durable fields/history, not model decisions or role
+    # enforcement. The lifecycle transition here represents the authorized owner.
+    native(backlog, "task", "edit", task_id, "--status", "In Progress",
+           "--plan", "Completed: choose report format. Remaining: implement exporter, then validate.",
+           "--append-notes", "Discovery resolved: CSV. Next: implement exporter.")
+    native("git", "--literal-pathspecs", "add", "--", task["path"])
+    native("git", "--literal-pathspecs", "commit", "-q", "--only", "-m", "ordinary checkpoint", "--", task["path"])
+    # A fresh CLI process recovers the living plan; no chat state is supplied.
+    ordinary_resume = json.loads(native(backlog, "task", "view", "--json", "--", task_id).stdout)["task"]
+    assert ordinary_resume["id"] == task_id and ordinary_resume["status"] == "In Progress"
+    assert "Completed: choose report format" in ordinary_resume["implementationPlan"]
+    assert "Next: implement exporter" in ordinary_resume["implementationNotes"]
+
+    # An Episode writer adds content only, retaining the owner's lifecycle.
+    native(backlog, "task", "edit", task_id,
+           "--plan", "Completed: choose report format and exporter slice. Remaining: validation only.",
+           "--append-notes", "Exporter slice complete; focused test passed. Next: validate, do not repeat exporter.")
+    native("git", "--literal-pathspecs", "add", "--", task["path"])
+    native("git", "--literal-pathspecs", "commit", "-q", "--only", "-m", "episode checkpoint", "--", task["path"])
+    fresh_resume = json.loads(native(backlog, "task", "view", "--json", "--", task_id).stdout)["task"]
+    assert fresh_resume["id"] == task_id and fresh_resume["path"] == task["path"]
+    assert fresh_resume["parentTaskId"] == ordinary_resume["parentTaskId"]
+    assert fresh_resume["status"] == "In Progress"
+    assert "Remaining: validation only" in fresh_resume["implementationPlan"]
+    assert "do not repeat exporter" in fresh_resume["implementationNotes"]
+    assert native("git", "show", "--pretty=", "--name-only", "HEAD").stdout.strip() == task["path"]
+    assert native("git", "diff", "--cached", "--binary").stdout == unrelated_index
+    assert (ctmp / "unrelated.txt").read_text() == "unrelated working change\n"
+
+
 @pytest.mark.parametrize("skill_name", SKILLS)
 def test_authoring_skill_binds_one_exact_provider_native_in_design_task(skill_name: str) -> None:
     text = " ".join(project_skill(skill_name).read_text().split())
@@ -194,7 +241,7 @@ def test_authoring_skill_binds_one_exact_provider_native_in_design_task(skill_na
         "a valid `.beads/` Dolt store selects Beads",
         "absent, malformed, dual, redirected, or unavailable",
         "operator explicitly selected an existing task",
-        "ask the operator before mutation",
+        "clarify a genuinely ambiguous match or request before mutation",
         "backlog task view --json -- TASK-ID",
         "bd show TASK-ID --json --long --include-comments",
         "returned canonical ID to equal the entire selected ID",

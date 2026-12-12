@@ -43,3 +43,35 @@ def test_planning_continuation_preserves_explicit_placement(workflows):
     assert "explicit Episode request uses Episode readiness and keeps any selected host" in plan
     assert "Only when placement was unspecified, apply the skill's judgment-based default" in plan
     assert "Episode path alone calls `implement_task`" in plan
+
+
+def test_shared_native_work_tracking_policy_covers_continuity_and_authority():
+    guidance = words(PLUGIN / "skills/implement-task/SKILL.md")
+    policy = guidance.split("## Native work tracking", 1)[1].split("## Choose placement", 1)[0]
+    for distinction in (
+        "more than rudimentary", "smallest planning", "very short coding session",
+        "pure questions and standalone exploration", "exploration supporting planning",
+        "Search", "reuse", "living plan", "meaningful checkpoints",
+        "completed slices", "useful test results", "changed plans", "blockers",
+        "before handoff", "fresh session", "remaining work", "do not repeat",
+        "capture", "without approval", "directly related to AND directly blocks",
+        "not permission", "Conversation", "EXPERT", "subtasks",
+        "parallel", "launching LLM provider", "not a coded classifier",
+        "does not invoke", "allocate", "selected native provider",
+    ):
+        assert distinction in policy
+
+
+def test_tracking_policy_is_discoverable_without_a_new_managed_asset():
+    kernel = words(PLUGIN / "ROLE_KERNEL.md")
+    assert "Native work tracking" in kernel and "/skill:implement-task" in kernel
+    assert "after context transitions" in kernel
+    for relative in (
+        "skills/project-templates/prepare.md",
+        "skills/project-templates/execute.md",
+        "workflows/handoff.md",
+    ):
+        text = words(PLUGIN / relative)
+        assert "Native work tracking" in text and "/skill:implement-task" in text
+    for relative in ("AGENTS.md", ".agents/skills/backlog/SKILL.md", "docs/backlog.md"):
+        assert "Native work tracking" in words(ROOT / relative)

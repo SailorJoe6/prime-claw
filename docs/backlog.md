@@ -18,6 +18,105 @@ guidance for current continuation and terminal decisions. The bounded existing-
 operation continuation is documented below. Old task-native capability,
 cleanliness and rollback details below are historical, not instructions to restore removed code policy.
 
+## Work tracking coverage and continuity
+
+[REQUIREMENTS.md P6a](../REQUIREMENTS.md#p6a-track-non-rudimentary-work-and-meaningful-progress)
+records the approved outcome. The shared editable "Native work tracking" policy
+lives in the existing global
+[implement-task skill](../src/prime-agent-plugin/skills/implement-task/SKILL.md#native-work-tracking).
+Reading that section is not an implementation request or resource allocation.
+The role kernel points to it for ordinary work and after context transitions;
+prepare, execute and handoff use the same policy rather than another tracker.
+Customized project skills can remain customized. Normal initialization/upgrade
+and explicit asset decisions still govern deployment of those templates.
+
+Use supported native search/reuse/create/edit operations and the selected
+history topology below. A follow-up ticket captures context, not authority to
+switch an owned Episode's task. The responsible writer reconciles delegated
+results and checkpoints into the native plan/notes, preserving owner-controlled
+lifecycle status and unrelated work. No new managed asset, hook, scheduler,
+progress store or upstream Prime Agent change is required by this guidance.
+
+### PRIMECLAW-83 guidance slice evidence (2026-12-12)
+
+- Focused placement/kernel/execute/prepare static checks: 17 passed, one
+  container-only test skipped. The two new shared-policy checks failed before
+  the guidance change and pass afterward.
+- `scripts/test-tier1.sh --probe` passed for the final source generation:
+  `.test-results/20261212T165310Z-31426-63e0527b/tier1`. It proves isolated
+  installation, offline loading/discovery and verified teardown, not adherence.
+- Focused Docker installation, role-kernel preservation, initialization and
+  handoff suites passed. Template-review and native content-edit suites failed:
+  the former expects an obsolete private-exclude entry; the latter lacks a
+  `json` import. Both failures reproduce in a disposable exact starting-tree
+  fixture from `b9f2fc48b8f678761ec175bcd9ded7e21bedb0f9`.
+- The wider static selection has 33 passed, nine skipped and four failures;
+  all four reproduce on that unchanged baseline (handoff wording, initialization
+  archive wording, builder template metadata, and old migration guidance).
+
+The native task records exact commands, evidence paths and remaining work.
+Source-only guidance is not proof of model adherence or activation. Representative
+ordinary/Episode model-behavior scenarios for exclusions, follow-ups,
+decomposition and compaction/fresh-session continuity remain unproven. No hooks,
+transport changes or live global refresh were added to compensate for unmeasured
+adherence. This is a reviewable guidance slice, not full task acceptance.
+
+### PRIMECLAW-83 discovery checkpoint repair (2026-12-12)
+
+The shipped `design` and `spec-it-out` guidance now permits one native
+`In Design` outcome ticket at a meaningful planning-support discovery checkpoint,
+before all material product questions are answered. Search/reuse precedes
+creation. Keep the unfinished specification and next open question visible;
+pure questions and standalone exploration remain excluded. This does not
+permit a bound Episode to switch tasks, borrow owner lifecycle authority, or
+advance to planning/implementation. The same provider-native publication and
+uncertain-create rules still apply. This implements P6a without a new asset,
+hook, state store, classifier or transport.
+
+Validation uses the existing tests and isolated fixtures, not a new evaluation
+framework. The two discovery wording regressions failed before the repair and
+pass after it. The focused authoring/shared-policy selection passes (12 tests).
+The wider authoring/shared-policy selection has 43 passed, three failed and
+three deselected; all three failures reproduce on the unchanged `b9f2fc48`
+archive (two pre-existing spec-it-out punctuation assertions and one old builder
+customization assertion). They are not repaired here.
+
+The final-source Docker tier-1 probe passed at
+`.test-results/20261212T171041Z-41623-e758d6a2/tier1`, with offline loading/tool
+discovery and verified teardown. The standalone exact-source observation test
+could not build its fixture: GitHub clone failed certificate verification
+before any candidate action. Evidence:
+`tmp/primeclaw83-slice2-native/test_native_observation_entry_0/build.stderr`.
+No TLS bypass, credential copy or unrelated Dockerfile repair was attempted.
+
+The extended existing native authoring sequence passed (one test): unfinished
+discovery is saved before its question is resolved, then scripted ordinary and
+Episode content checkpoints survive fresh CLI reads while task-only commits
+preserve unrelated staging. Evidence:
+`.test-results/20261212T171133Z-42198-72a82537/tier1` and
+`tmp/primeclaw83-slice2-authoring.log`.
+
+The existing native compaction/reinjection suite passed (two tests) through the
+tier-1 fixture at `.test-results/20261212T171358Z-43852-1e990e3a/tier1`:
+actual native compaction and handoff/compact/reinjection run with synthetic
+providers and retained-owner fixtures. This is runtime-mechanics evidence, not
+model-chosen tracking or a task-native fresh-session semantic continuation.
+All successful Docker runs record isolated networking and verified teardown.
+
+Reproduce with `tmp/test-venv/bin/python -m pytest -q -m container` followed by
+`tests/test_future_plan_skills.py::test_documented_task_authoring_cli_sequence_is_atomic_and_task_only`
+or `tests/test_conversation_oversight_native.py`. Use the documented verified
+`TIER1_ENV_FILE` source selector for both commands and the probe. The standalone
+source-loader build failure is separate from these passing tier-1 tests.
+
+Actual ordinary/Episode model adherence for tracking coverage, exclusions,
+follow-up execution boundaries, decomposition and ticket-based fresh-session
+continuation remains unproven. Tier-1 deliberately has no model network or host
+credentials. The secure OpenShell route is a separately managed deployment,
+not a pre-merge candidate surface; no global/sandbox deployment or activation is
+part of this slice. Do not relabel offline tests as model adherence or full
+PRIMECLAW-83 acceptance.
+
 ## Requested creation and failure decisions
 
 For the operator-facing explanation, start with

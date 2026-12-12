@@ -3,6 +3,16 @@
 This project uses **Backlog.md** for issue tracking. Use the repository-built
 `deps/backlog/dist/backlog` candidate until the accepted host artifact is activated.
 
+## Work tracking
+
+Read the "Native work tracking" section of
+[`implement-task`](src/prime-agent-plugin/skills/implement-task/SKILL.md) for the
+shared coverage, checkpoint, follow-up and decomposition policy. It applies to
+ordinary direct work and Episodes, including resume after context transitions.
+Reading that section does not invoke implementation or allocate an Episode.
+Use the native Backlog workflow below; retain the owning Conversation's lifecycle
+authority for an owned Episode. No installed global asset is changed by this link.
+
 ## Quick Reference
 
 ```bash

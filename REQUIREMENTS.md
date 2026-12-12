@@ -249,6 +249,35 @@ code policy.
 
 **Requested corrections:** [PRIMECLAW-53][T53], [55][T55].
 
+### P6a. Track non-rudimentary work and meaningful progress
+
+Track ordinary direct work and managed Episode work that benefits from even the
+smallest planning, might exceed a very short coding session, benefits from
+multiple small vertical slices, or is otherwise more than rudimentary. Exclude
+pure questions and standalone exploration; include exploration supporting
+planning. Search and reuse appropriate native tickets rather than duplicate them.
+
+Keep one outcome ticket with a living plan, progress and enough current context
+to resume across compaction and sessions. Record meaningful checkpoints:
+completed slices, useful test results, plan changes, blockers and before handoff,
+not repetitive activity logs. Use subtasks when separate tracking is useful,
+not for every step; decompose and delegate independent large-ticket work in
+parallel when useful, preserving the launching LLM provider and role boundaries.
+
+Agents may freely capture discovered follow-up tickets and context without
+approval. Starting such work without another approval requires that it is
+directly related to AND directly blocks the current goal. Capture does not grant
+general implementation, scope expansion, lifecycle or consequential-action
+authority. Existing safety, placement and Episode-owner boundaries still apply.
+Tracking requires no Episode placement, mandatory formal planning for every small
+task, new approval gate, parallel tracker or automatic coverage classifier.
+Editable shared guidance must remain discoverable in ordinary work and after
+context transitions; the LLM applies it through native fields and history.
+
+Source: [PRIMECLAW-83](.backlog/tasks/primeclaw-83%20-%20Prime-Claw-reduced-work-tracking-coverage-and-progress-visibility-after-replacing-Beads-with-Backlog.md.md),
+operator-approved interview outcome, 2026-12-12. This records intent, not proof of
+model adherence or live activation.
+
 ### P7. Produce a bounded specification from discovery or existing discussion
 
 Support both guided discovery and synthesis of an already discussed idea.

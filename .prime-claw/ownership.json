@@ -40,6 +40,46 @@
         "term_784bb95e-215f-4a39-b7d2-30cea5d9733e",
         "term_fc01e0d3-1d7e-4554-95ab-a5a70eb0f697"
       ]
+    },
+    "01a26afe-d80b-70ea-afff-e75de2f47131": {
+      "version": 2,
+      "provider": "backlog",
+      "status": "active",
+      "operationId": "4b1645c2-618d-4f0b-8768-81075d0e8828",
+      "engine": "orca",
+      "ownerSessionId": "01a26afe-d80b-70ea-afff-e75de2f47131",
+      "taskId": "PRIMECLAW-76",
+      "taskPath": ".backlog/tasks/primeclaw-76 - Surface-Pi-GitHub-ref-deletion-policy-blocking-Episode-finalization.md",
+      "providerRevision": "e2433d35b66c7569b0aa107cb3fa53405f17db42",
+      "taskEvidence": {
+        "kind": "backlog-git",
+        "repository": {
+          "topology": "independent",
+          "identity": "8d055564e068209c019fac18772556ba09583282363fa9d4ab7dfbf7e0094d2d"
+        },
+        "commit": "e2433d35b66c7569b0aa107cb3fa53405f17db42",
+        "path": "tasks/primeclaw-76 - Surface-Pi-GitHub-ref-deletion-policy-blocking-Episode-finalization.md"
+      },
+      "baseRef": "b9f2fc48b8f678761ec175bcd9ded7e21bedb0f9",
+      "createdAt": "2026-12-12T16:57:54.308Z",
+      "updatedAt": "2026-12-12T18:21:26.878Z",
+      "integrationBranch": "main",
+      "projectSetupId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf",
+      "worktreeName": "prime-claw-primeclaw-76-episode-4b1645c2",
+      "worktreeId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf::/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-76-episode-4b1645c2",
+      "worktreeIdentity": "wt2:local:29f21057-316c-4ff5-8cb7-b310d8e6036f",
+      "worktree": "/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-76-episode-4b1645c2",
+      "branch": "JLanders/prime-claw-primeclaw-76-episode-4b1645c2",
+      "head": "1ac31627be2443bee6924fc922695a60c8438a6b",
+      "launchAutomationName": "prime-claw-launch-4b1645c2-618d-4f0b-8768-81075d0e8828",
+      "episodeId": "01a26b30-f707-7228-ab83-e35a1c0773fb",
+      "episodeSessionFile": "/Users/jlanders/.prime/agent/sessions/01a26b30-f707-7228-ab83-e35a1c0773fb.jsonl",
+      "episodeActiveSessionId": "c6c502fb4426",
+      "terminalHandle": "term_58c01e18-e33b-4458-89cb-a858f39c329a",
+      "terminalHandles": [
+        "term_3b7236b7-c483-49a0-ae9a-86c8c5aaa046",
+        "term_58c01e18-e33b-4458-89cb-a858f39c329a"
+      ]
     }
   }
 }

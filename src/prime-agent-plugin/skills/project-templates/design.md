@@ -21,8 +21,11 @@ valid `.beads/` Dolt store selects Beads. Run every provider command from the
 exact project root. If provider evidence is absent, malformed, dual, redirected,
 or unavailable, explain the exact remediation and stop without creating,
 initializing, switching, or mutating a provider. Never mix provider commands, mirror content, or create a folder under
-`.ralph/plans`. Search the provider's queue to select work only when the operator
-explicitly delegates selection within stated bounds; bind one exact canonical
+`.ralph/plans`. Read the "Native work tracking" section of
+`/skill:implement-task` for shared coverage and checkpoint guidance; reading it
+does not invoke implementation. Search for duplicates of the requested outcome
+as described below. Selecting different work from the provider's queue requires
+explicit delegated selection within stated bounds; bind one exact canonical
 `In Design` task before any task-specific mutation. Clarify unclear bounds.
 Delegated selection never skips design or planning.
 
@@ -31,8 +34,11 @@ Delegated selection never skips design or planning.
 If the operator explicitly selected an existing task, use only that entire exact
 canonical ID. Do not infer or substitute another task. Explicit bounded
 selection as described above may resolve an existing task before mutation.
-Otherwise, if the request might mean either create new work or revise existing
-work but no exact ID is given, ask the operator before mutation.
+For otherwise unbound discovery, search for an appropriate existing `In Design`
+outcome ticket before creating one. Reuse it for the same requested outcome;
+clarify a genuinely ambiguous match or request before mutation. Never substitute
+for an explicitly selected task. A managed Episode must never switch its bound task
+or borrow its Conversation's lifecycle authority for discovery work.
 
 Reload a selected task through only its provider:
 
@@ -54,9 +60,15 @@ status is wrong or uncertain, stop without mutation. Reject `In Planning`,
 already carry planning or execution history that this authoring phase may not
 invalidate.
 
-If the operator did not select an existing task, create exactly one task only
-after the specification is ready to save. Choose a concise title and spell out
-the native design status rather than relying on a configured default:
+If no appropriate existing task was found, create exactly one task when the
+specification is ready to save or a meaningful discovery checkpoint is needed,
+even while material product questions remain open. Track planning-support
+exploration in that one outcome ticket; do not create a ticket for each question
+or step. Pure questions and standalone exploration do not need a ticket.
+Preserve the unfinished specification, what is known and the next open question
+in the native Description and acceptance fields; do not invent decisions or
+claim readiness. Choose a concise title and spell out the native design status
+rather than relying on a configured default:
 
 - **Backlog:** use one supported `backlog task create --plain` command with
   `--status "In Design"`, then bind the exact created task ID from its output.
@@ -76,8 +88,10 @@ second create after uncertainty.
 
 ## Write the native specification
 
-Make the specification clear enough to plan without guessing material product
-decisions. Capture the current context, intended outcome, scope, required
+Develop the specification toward being clear enough to plan without guessing
+material product decisions. At a discovery checkpoint, mark unresolved decisions
+as open rather than presenting the unfinished specification as ready. Capture
+the current context, intended outcome, scope, required
 behavior, material constraints, important non-goals, and proportional observable
 acceptance. Distinguish what the operator requested from your proposed approach;
 plans, limits and checkpoints remain revisable means. Existing code, tests,
@@ -194,7 +208,10 @@ memory, a later compaction summary, a provider mirror, or a parallel plan file.
 
 ## Stop for operator review
 
-After verified publication:
+After publishing an unfinished discovery checkpoint, report the bound task and
+publication evidence, then ask the next material question one at a time. Keep
+its specification current as discovery continues; do not advance to planning or implementation.
+When the specification is ready, after verified publication:
 
 - report the selected provider, canonical task ID, exact project root, and
   native `In Design` status;

@@ -19,8 +19,9 @@ new approval.
 ## Required first step
 
 Read and apply **`/skill:goals-and-heartbeats`** unless that exact skill is
-already present in the current context. It is the only file or tool this skill
-requires. It remains mandatory while working toward any goal.
+already present in the current context. It remains mandatory while working
+toward any goal. Other context is discovered below; use the shared tracking
+guidance before deciding whether work needs a ticket.
 
 ## Discover the project conditionally
 
@@ -47,6 +48,12 @@ Discover and read, in this order, only what exists and is relevant:
    discovered instructions, manifests, task-runner files, CI configuration, or
    tool help. Use only the commands and tracker the project actually provides;
    a project may provide none.
+
+## Native work tracking
+
+Read the "Native work tracking" section of `/skill:implement-task` before
+deciding whether work needs a ticket, and reread the current native task when
+resuming. Reading that policy does not invoke an implementation workflow.
 
 ## Continue only as needed
 

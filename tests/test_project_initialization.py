@@ -26,7 +26,7 @@ def test_prepare_is_repository_generic_progressive_discovery():
     prepare=" ".join((SOURCE/"skills/project-templates/prepare.md").read_text().split())
     assert "`/skill:goals-and-heartbeats`" in prepare
     assert "unless that exact skill is already present in the current context" in prepare
-    assert "only file or tool this skill requires" in prepare
+    assert "use the shared tracking guidance before deciding whether work needs a ticket" in prepare
     for sentinel in (
         "Agent instructions and local policy",
         "Project overview",
