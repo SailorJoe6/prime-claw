@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T18:36:00Z'
+updated_date: '2026-12-12T18:38:00Z'
 labels: []
 dependencies: []
 references:
@@ -136,6 +136,8 @@ Independent read-only review caught an existing ignored-submodule-dirt scenario 
 Initial Docker regression results: new six-case Orca/Git-local native-submodule/admin matrix passes and truly nonforced success cases pass. Episode 424/426: only ignored-submodule-dirt setup ENOENT plus parent failure; fixture setup and message expectation already corrected. Reviewed-plan 68/69, only unchanged independently reproduced baseline description mismatch at line755. Evidence .test-results/primeclaw76-submodules/regressions.log; fixture .test-results/20261212T182744Z-79209-016814d3/tier1/manifest.json. Independent inherited-provider static review found that corrected fixture setup issue and no additional scoped code/docs defect; no all-host proof claimed. Sequential corrected rerun follows.
 
 Corrected sequential Docker regressions: Episode suite PASS, including negative-control boundary test; reviewed-plan 68/69 with only unchanged baseline guidance-description assertion at tests/reviewed_plan_extension.test.mjs:755. No remaining AC3 scenario failures. Evidence .test-results/primeclaw76-submodules/regressions-rerun.log; .test-results/20261212T183216Z-80903-3c04c782/tier1/manifest.json records broader run failed for that baseline. Final tier1 probe follows sequentially; candidate not yet published or accepted.
+
+Final sequential scripts/test-tier1.sh --probe PASS for AC3 correction. Evidence .test-results/primeclaw76-submodules/probe.log and .test-results/20261212T183657Z-82702-d253b93a/tier1/manifest.json: checks passed, network absent, teardown verified, manifest published. Corrected Episode suite and negative control PASS; reviewed-plan remains 68/69 only unchanged baseline description mismatch. Preparing one separate bounded code commit; no merge, lifecycle status change, global activation or live cleanup.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
