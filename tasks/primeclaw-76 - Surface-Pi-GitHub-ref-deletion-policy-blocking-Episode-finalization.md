@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T18:28:00Z'
+updated_date: '2026-12-12T18:32:00Z'
 labels: []
 dependencies: []
 references:
@@ -132,6 +132,8 @@ Corrected cleanup-order documentation: upstream action/readback before clone/run
 Adjusted existing ignored-submodule-dirt refusal assertion for the new earlier native-submodule blocker message. Initial Docker run is still independent evidence; no pass claimed before results.
 
 Independent read-only review caught an existing ignored-submodule-dirt scenario still using the new module-free fixture default. Corrected only that scenario to request initialized submodule setup; no setup ENOENT is accepted as cleanup refusal evidence. Initial run remains pending; rerun will cover this correction.
+
+Initial Docker regression results: new six-case Orca/Git-local native-submodule/admin matrix passes and truly nonforced success cases pass. Episode 424/426: only ignored-submodule-dirt setup ENOENT plus parent failure; fixture setup and message expectation already corrected. Reviewed-plan 68/69, only unchanged independently reproduced baseline description mismatch at line755. Evidence .test-results/primeclaw76-submodules/regressions.log; fixture .test-results/20261212T182744Z-79209-016814d3/tier1/manifest.json. Independent inherited-provider static review found that corrected fixture setup issue and no additional scoped code/docs defect; no all-host proof claimed. Sequential corrected rerun follows.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
