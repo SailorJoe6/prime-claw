@@ -37,6 +37,7 @@ modified_files:
   - tests/test_project_initialization.py
   - tests/test_future_plan_skills.py
   - src/prime-agent-plugin/skills/project-templates/design.md
+  - src/prime-agent-plugin/skills/project-templates/spec-it-out.md
 type: task
 ordinal: 167000
 ---
