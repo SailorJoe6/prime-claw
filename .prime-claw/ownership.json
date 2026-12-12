@@ -40,6 +40,86 @@
         "term_784bb95e-215f-4a39-b7d2-30cea5d9733e",
         "term_fc01e0d3-1d7e-4554-95ab-a5a70eb0f697"
       ]
+    },
+    "01a26afe-d3f8-777a-8a8a-9146cd500782": {
+      "version": 2,
+      "provider": "backlog",
+      "status": "active",
+      "operationId": "0c53a484-45e4-49de-898d-27fe496651e5",
+      "engine": "orca",
+      "ownerSessionId": "01a26afe-d3f8-777a-8a8a-9146cd500782",
+      "taskId": "PRIMECLAW-83",
+      "taskPath": ".backlog/tasks/primeclaw-83 - Prime-Claw-reduced-work-tracking-coverage-and-progress-visibility-after-replacing-Beads-with-Backlog.md.md",
+      "providerRevision": "6a4654a49a07a91dbc87ed4d020c9431c48e3962",
+      "taskEvidence": {
+        "kind": "backlog-git",
+        "repository": {
+          "topology": "independent",
+          "identity": "8d055564e068209c019fac18772556ba09583282363fa9d4ab7dfbf7e0094d2d"
+        },
+        "commit": "6a4654a49a07a91dbc87ed4d020c9431c48e3962",
+        "path": "tasks/primeclaw-83 - Prime-Claw-reduced-work-tracking-coverage-and-progress-visibility-after-replacing-Beads-with-Backlog.md.md"
+      },
+      "baseRef": "b9f2fc48b8f678761ec175bcd9ded7e21bedb0f9",
+      "createdAt": "2026-12-12T16:44:16.074Z",
+      "updatedAt": "2026-12-12T17:05:27.870Z",
+      "integrationBranch": "main",
+      "projectSetupId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf",
+      "worktreeName": "prime-claw-primeclaw-83-episode-0c53a484",
+      "worktreeId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf::/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-83-episode-0c53a484",
+      "worktreeIdentity": "wt2:local:71025547-4140-4091-a6af-0f145e72ff6b",
+      "worktree": "/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-83-episode-0c53a484",
+      "branch": "JLanders/prime-claw-primeclaw-83-episode-0c53a484",
+      "head": "902658ba42d3c81deff2fe71065818dd81c1961e",
+      "launchAutomationName": "prime-claw-launch-0c53a484-45e4-49de-898d-27fe496651e5",
+      "episodeId": "01a26b24-4c6a-73a2-9d17-89101356801a",
+      "episodeSessionFile": "/Users/jlanders/.prime/agent/sessions/01a26b24-4c6a-73a2-9d17-89101356801a.jsonl",
+      "episodeActiveSessionId": "1c201cefec27",
+      "terminalHandle": "term_ccdd15dd-9ca2-4f84-ad7b-682023ef5526",
+      "terminalHandles": [
+        "term_5d7027a6-c2d9-424a-a084-e8dbb8078831",
+        "term_ccdd15dd-9ca2-4f84-ad7b-682023ef5526"
+      ]
+    },
+    "01a26afe-d80b-70ea-afff-e75de2f47131": {
+      "version": 2,
+      "provider": "backlog",
+      "status": "active",
+      "operationId": "4b1645c2-618d-4f0b-8768-81075d0e8828",
+      "engine": "orca",
+      "ownerSessionId": "01a26afe-d80b-70ea-afff-e75de2f47131",
+      "taskId": "PRIMECLAW-76",
+      "taskPath": ".backlog/tasks/primeclaw-76 - Surface-Pi-GitHub-ref-deletion-policy-blocking-Episode-finalization.md",
+      "providerRevision": "6b30260b3f87e3469b2c602314609d0d0d05cd20",
+      "taskEvidence": {
+        "kind": "backlog-git",
+        "repository": {
+          "topology": "independent",
+          "identity": "8d055564e068209c019fac18772556ba09583282363fa9d4ab7dfbf7e0094d2d"
+        },
+        "commit": "6b30260b3f87e3469b2c602314609d0d0d05cd20",
+        "path": "tasks/primeclaw-76 - Surface-Pi-GitHub-ref-deletion-policy-blocking-Episode-finalization.md"
+      },
+      "baseRef": "b9f2fc48b8f678761ec175bcd9ded7e21bedb0f9",
+      "createdAt": "2026-12-12T16:57:54.308Z",
+      "updatedAt": "2026-12-12T17:16:17.274Z",
+      "integrationBranch": "main",
+      "projectSetupId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf",
+      "worktreeName": "prime-claw-primeclaw-76-episode-4b1645c2",
+      "worktreeId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf::/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-76-episode-4b1645c2",
+      "worktreeIdentity": "wt2:local:29f21057-316c-4ff5-8cb7-b310d8e6036f",
+      "worktree": "/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-76-episode-4b1645c2",
+      "branch": "JLanders/prime-claw-primeclaw-76-episode-4b1645c2",
+      "head": "4e57b7dd4d2bf8dc54a9d14a7e9a52a5bc7f056f",
+      "launchAutomationName": "prime-claw-launch-4b1645c2-618d-4f0b-8768-81075d0e8828",
+      "episodeId": "01a26b30-f707-7228-ab83-e35a1c0773fb",
+      "episodeSessionFile": "/Users/jlanders/.prime/agent/sessions/01a26b30-f707-7228-ab83-e35a1c0773fb.jsonl",
+      "episodeActiveSessionId": "c6c502fb4426",
+      "terminalHandle": "term_58c01e18-e33b-4458-89cb-a858f39c329a",
+      "terminalHandles": [
+        "term_3b7236b7-c483-49a0-ae9a-86c8c5aaa046",
+        "term_58c01e18-e33b-4458-89cb-a858f39c329a"
+      ]
     }
   }
 }
