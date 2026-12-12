@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T17:09:00Z'
+updated_date: '2026-12-12T17:10:00Z'
 labels: []
 dependencies: []
 references:
@@ -36,6 +36,7 @@ modified_files:
   - docs/backlog.md
   - tests/test_project_initialization.py
   - tests/test_future_plan_skills.py
+  - src/prime-agent-plugin/skills/project-templates/design.md
 type: task
 ordinal: 167000
 ---
