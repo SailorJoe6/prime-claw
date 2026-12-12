@@ -50,19 +50,19 @@
       "ownerSessionId": "01a26afe-d80b-70ea-afff-e75de2f47131",
       "taskId": "PRIMECLAW-76",
       "taskPath": ".backlog/tasks/primeclaw-76 - Surface-Pi-GitHub-ref-deletion-policy-blocking-Episode-finalization.md",
-      "providerRevision": "6b30260b3f87e3469b2c602314609d0d0d05cd20",
+      "providerRevision": "e2433d35b66c7569b0aa107cb3fa53405f17db42",
       "taskEvidence": {
         "kind": "backlog-git",
         "repository": {
           "topology": "independent",
           "identity": "8d055564e068209c019fac18772556ba09583282363fa9d4ab7dfbf7e0094d2d"
         },
-        "commit": "6b30260b3f87e3469b2c602314609d0d0d05cd20",
+        "commit": "e2433d35b66c7569b0aa107cb3fa53405f17db42",
         "path": "tasks/primeclaw-76 - Surface-Pi-GitHub-ref-deletion-policy-blocking-Episode-finalization.md"
       },
       "baseRef": "b9f2fc48b8f678761ec175bcd9ded7e21bedb0f9",
       "createdAt": "2026-12-12T16:57:54.308Z",
-      "updatedAt": "2026-12-12T17:16:17.274Z",
+      "updatedAt": "2026-12-12T18:21:26.878Z",
       "integrationBranch": "main",
       "projectSetupId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf",
       "worktreeName": "prime-claw-primeclaw-76-episode-4b1645c2",
@@ -70,7 +70,7 @@
       "worktreeIdentity": "wt2:local:29f21057-316c-4ff5-8cb7-b310d8e6036f",
       "worktree": "/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-76-episode-4b1645c2",
       "branch": "JLanders/prime-claw-primeclaw-76-episode-4b1645c2",
-      "head": "4e57b7dd4d2bf8dc54a9d14a7e9a52a5bc7f056f",
+      "head": "1ac31627be2443bee6924fc922695a60c8438a6b",
       "launchAutomationName": "prime-claw-launch-4b1645c2-618d-4f0b-8768-81075d0e8828",
       "episodeId": "01a26b30-f707-7228-ab83-e35a1c0773fb",
       "episodeSessionFile": "/Users/jlanders/.prime/agent/sessions/01a26b30-f707-7228-ab83-e35a1c0773fb.jsonl",
