@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T17:23:00Z'
+updated_date: '2026-12-12T17:30:00Z'
 labels: []
 dependencies: []
 references:
@@ -26,6 +26,7 @@ modified_files:
   - src/prime-agent-plugin/extensions/reviewed-plan.ts
   - src/prime-agent-plugin/skills/prime-claw-oversee-episode/SKILL.md
   - REQUIREMENTS.md
+  - tests/reviewed_plan_extension.test.mjs
 priority: p1
 type: bug
 ordinal: 160000
