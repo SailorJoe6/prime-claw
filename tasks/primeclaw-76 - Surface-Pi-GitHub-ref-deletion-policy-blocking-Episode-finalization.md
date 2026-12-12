@@ -126,6 +126,8 @@ Chosen next repair: detect the actual available native known blocker early on ap
 AC3 correction underway: inspect the exact locally registered Git worktree for checked-out index gitlinks and its own Git admin modules directory, including Git-backed local Orca. This does not claim all remote/folder Orca routes share the refusal. No force/deinit workaround.
 
 Refusal fixtures now cover clean checkout, ignored submodule dirt and own admin modules with checkout absent, on locally registered Orca and Git-local routes. Each proves actual native nonforced Git refusal and preserved refs/history/runtime/ownership. Success Orca fixture has no initialized module and executes git worktree remove without --force. Disposable fixture setup does not deinitialize modules during cleanup.
+
+Corrected cleanup-order documentation: upstream action/readback before clone/runtime loss; documented local Git-backed submodule/admin blockers without all-host guarantees. Validation pending.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
