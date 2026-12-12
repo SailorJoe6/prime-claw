@@ -35,6 +35,7 @@ modified_files:
   - .agents/skills/backlog/SKILL.md
   - docs/backlog.md
   - tests/test_project_initialization.py
+  - tests/test_future_plan_skills.py
 type: task
 ordinal: 167000
 ---
