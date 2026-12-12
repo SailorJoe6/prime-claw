@@ -22,6 +22,7 @@ modified_files:
   - tests/test_implementation_placement.py
   - src/prime-agent-plugin/skills/implement-task/SKILL.md
   - src/prime-agent-plugin/ROLE_KERNEL.md
+  - src/prime-agent-plugin/skills/project-templates/prepare.md
 type: task
 ordinal: 167000
 ---
