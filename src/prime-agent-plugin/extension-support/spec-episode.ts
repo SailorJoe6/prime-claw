@@ -3157,6 +3157,7 @@ export async function finalizeTaskEpisodeCleanup(
   );
 
   providerTaskObservation.resources = snapshot;
+  let stage = "task-history-inspection";
   try {
     // Remove only the exact nested clone; the owner applies terminal/publication
     // policy to its native observations before requesting resource removal.
@@ -3169,6 +3170,7 @@ export async function finalizeTaskEpisodeCleanup(
       if (inspected.status === "refused") {
         throw new Error(`Task Episode cleanup refuses nested task history before parent-resource removal: ${inspected.code}: ${inspected.detail}`);
       }
+      stage = "task-history-removal";
       const cleaned = (dependencies.cleanupTaskHistory ?? cleanupEpisodeTaskHistoryStore)(historyInput);
       if (cleaned.status === "refused") {
         throw new Error(`Task Episode cleanup could not remove proven nested task history before parent-resource removal: ${cleaned.code}: ${cleaned.detail}`);
@@ -3176,6 +3178,7 @@ export async function finalizeTaskEpisodeCleanup(
     }
 
     if (snapshot.runtime) {
+      stage = "runtime-removal";
       await dependencies.cleanup.removeRuntime(record);
       snapshot = await inspect();
       if (snapshot.runtime) throw new Error("Task Episode cleanup runtime removal was not verified exactly");
@@ -3183,6 +3186,7 @@ export async function finalizeTaskEpisodeCleanup(
     // Orca may delete the local branch during worktree removal, so the upstream
     // must be absent before invoking that provider operation.
     if (snapshot.upstream) {
+      stage = "upstream-removal";
       await dependencies.cleanup.removeUpstream(record);
       snapshot = await inspect();
       if (snapshot.runtime || snapshot.upstream) {
@@ -3190,6 +3194,7 @@ export async function finalizeTaskEpisodeCleanup(
       }
     }
     if (snapshot.worktree) {
+      stage = "worktree-removal";
       await dependencies.cleanup.removeWorktree(record);
       snapshot = await inspect();
       if (snapshot.runtime || snapshot.worktree) {
@@ -3197,15 +3202,40 @@ export async function finalizeTaskEpisodeCleanup(
       }
     }
     if (snapshot.branch) {
+      stage = "branch-removal";
       await dependencies.cleanup.removeBranch(record);
       snapshot = await inspect();
     }
     if (snapshot.runtime || snapshot.worktree || snapshot.branch || snapshot.upstream) {
       throw new Error("Task Episode cleanup did not remove every exact resource");
     }
+    stage = "ownership-removal";
     store.removeTask(projectRoot, record);
     return { verified: true, outcome, taskId, episodeHead, resourcesRemoved: true, ownershipRemoved: true, providerTaskObservation };
   } catch (error) {
+    // A failed mutation may already have removed resources. Never present the
+    // initial snapshot as current, or let a failed readback hide the refusal.
+    const failure: Record<string, unknown> = { stage, lastVerifiedResources: snapshot };
+    delete providerTaskObservation.resources;
+    try {
+      // Observe without applying terminal-resource checks: changed/busy facts
+      // are useful diagnostics, not permission to continue cleanup.
+      const current = await dependencies.cleanup.inspect(record);
+      providerTaskObservation.resources = current;
+      failure.resources = { availability: "observed", snapshot: current };
+    } catch (inspectionError) {
+      failure.resources = { availability: "unavailable", error: taskAdmissionError(inspectionError) };
+    }
+    if (isPublishedBacklogTaskEpisodeOwnership(record)) {
+      try {
+        failure.taskHistory = (dependencies.inspectTaskHistory ?? inspectEpisodeTaskHistoryStore)({
+          primaryRoot: projectRoot, targetWorktree: record.worktree!, runner,
+        });
+      } catch (inspectionError) {
+        failure.taskHistory = { availability: "unavailable", error: taskAdmissionError(inspectionError) };
+      }
+    }
+    providerTaskObservation.cleanupFailure = failure;
     throw Object.assign(error instanceof Error ? error : new Error(String(error)), { providerTaskObservation });
   }
 }

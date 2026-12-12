@@ -2623,6 +2623,9 @@ test("registered cleanup returns native observations on one real resource failur
   assert.deepEqual(JSON.parse(result.content[0].text.slice(result.content[0].text.indexOf("\n") + 1)), result.details);
   assert.deepEqual(h.record, original);
   assert.equal(h.state.runtime, undefined); assert.ok(h.state.worktree);
+  assert.equal(result.details.providerTaskObservation.cleanupFailure.stage, "worktree-removal");
+  assert.equal(result.details.providerTaskObservation.resources.runtime, undefined);
+  assert.deepEqual(result.details.providerTaskObservation.resources, h.state);
 });
 
 test("cleanup-only task finalization accepts every combination of already absent exact resources", async (t) => {
@@ -2655,6 +2658,116 @@ test("cleanup-only task finalization preserves ordinary ownership on failure and
   await finalizeTaskEpisodeCleanup("PRIMECLAW-10.38", h.episodeHead, "merged", h.f.ctx, h.deps);
   assert.equal(h.record, undefined);
   assert.equal(h.calls.filter(([kind]) => kind === "remove-runtime").length, 1);
+});
+
+test("cleanup failure reports fresh partial resources and preserves the original upstream refusal", async () => {
+  const h = cleanupHarness("merged", { upstream: true });
+  const original = structuredClone(h.record);
+  const refusal = new Error("pre-push policy: remote branch deletion refused");
+  let attempts = 0;
+  h.cleanup.removeUpstream = async () => { attempts += 1; throw refusal; };
+  await assert.rejects(finalizeTaskEpisodeCleanup("PRIMECLAW-10.38", h.episodeHead, "merged", h.f.ctx, h.deps), (error) => {
+    assert.equal(error, refusal);
+    const observation = error.providerTaskObservation;
+    assert.equal(observation.cleanupFailure.stage, "upstream-removal");
+    assert.equal(observation.resources.runtime, undefined);
+    assert.deepEqual(observation.resources, h.state);
+    assert.deepEqual(observation.cleanupFailure.resources, { availability: "observed", snapshot: h.state });
+    assert.ok(observation.resources.worktree); assert.ok(observation.resources.branch); assert.ok(observation.resources.upstream);
+    return true;
+  });
+  assert.equal(attempts, 1);
+  assert.deepEqual(h.record, original);
+  assert.equal(h.calls.some(([kind]) => ["remove-worktree", "remove-branch", "remove-owner"].includes(kind)), false);
+});
+
+test("cleanup failure observes delete-then-throw without continuing or recreating resources", async () => {
+  const h = cleanupHarness();
+  const original = structuredClone(h.record);
+  const refusal = new Error("worktree post-removal inspection refused");
+  h.cleanup.removeWorktree = async () => { delete h.state.worktree; throw refusal; };
+  await assert.rejects(finalizeTaskEpisodeCleanup("PRIMECLAW-10.38", h.episodeHead, "merged", h.f.ctx, h.deps), (error) => {
+    assert.equal(error, refusal);
+    const { resources, cleanupFailure } = error.providerTaskObservation;
+    assert.equal(cleanupFailure.stage, "worktree-removal");
+    assert.ok(cleanupFailure.lastVerifiedResources.worktree);
+    assert.equal(resources.runtime, undefined); assert.equal(resources.worktree, undefined);
+    assert.ok(resources.branch);
+    return true;
+  });
+  assert.deepEqual(h.record, original);
+  assert.equal(h.calls.some(([kind]) => ["remove-branch", "remove-owner"].includes(kind)), false);
+});
+
+test("cleanup failure marks failed readback unavailable rather than replacing the original refusal", async () => {
+  const h = cleanupHarness();
+  const original = structuredClone(h.record);
+  const inspect = h.cleanup.inspect;
+  const refusal = new Error("original runtime deletion refusal");
+  let failed = false;
+  h.cleanup.removeRuntime = async () => { failed = true; throw refusal; };
+  h.cleanup.inspect = async (...args) => {
+    if (failed) throw new Error("daemon inventory unavailable");
+    return inspect(...args);
+  };
+  await assert.rejects(finalizeTaskEpisodeCleanup("PRIMECLAW-10.38", h.episodeHead, "merged", h.f.ctx, h.deps), (error) => {
+    assert.equal(error, refusal);
+    const observation = error.providerTaskObservation;
+    assert.equal("resources" in observation, false);
+    assert.equal(observation.cleanupFailure.stage, "runtime-removal");
+    assert.deepEqual(observation.cleanupFailure.resources, { availability: "unavailable", error: "daemon inventory unavailable" });
+    assert.ok(observation.cleanupFailure.lastVerifiedResources.runtime);
+    return true;
+  });
+  assert.deepEqual(h.record, original);
+});
+
+test("cleanup failure reports observed ref drift without approving further cleanup", async () => {
+  const h = cleanupHarness();
+  const original = structuredClone(h.record);
+  h.cleanup.removeWorktree = async () => { delete h.state.worktree; h.state.branch.head = "d".repeat(40); };
+  await assert.rejects(finalizeTaskEpisodeCleanup("PRIMECLAW-10.38", h.episodeHead, "merged", h.f.ctx, h.deps), (error) => {
+    assert.match(error.message, /branch is no longer exact/);
+    assert.equal(error.providerTaskObservation.cleanupFailure.stage, "worktree-removal");
+    assert.equal(error.providerTaskObservation.resources.branch.head, "d".repeat(40));
+    assert.equal(error.providerTaskObservation.resources.worktree, undefined);
+    return true;
+  });
+  assert.deepEqual(h.record, original);
+  assert.equal(h.calls.some(([kind]) => ["remove-branch", "remove-owner"].includes(kind)), false);
+});
+
+test("cleanup failure observes nested task-history removal and contains secondary inspection failures", async (t) => {
+  for (const unavailable of [false, true]) await t.test(`history readback unavailable: ${unavailable}`, async () => {
+    const taskPath = "backlog/tasks/primeclaw-10.38.md";
+    const h = cleanupHarness("merged", { upstream: true, record: {
+      provider: "backlog", providerRevision: "e".repeat(40),
+      taskEvidence: { task: { id: "PRIMECLAW-10.38", path: taskPath, status: "In Progress", title: "Task-native lifecycle" } },
+    } });
+    const original = structuredClone(h.record);
+    h.deps.observeTaskHistory = () => ({ status: "ready", storeDir: join(h.f.root, "backlog"), head: "f".repeat(40) });
+    let present = true;
+    h.deps.inspectTaskHistory = () => {
+      if (!present && unavailable) throw new Error("task history readback failed");
+      return { status: "ready", storeDir: join(h.f.worktree, "backlog"), present };
+    };
+    h.deps.cleanupTaskHistory = () => { present = false; return { status: "cleaned", storeDir: join(h.f.worktree, "backlog") }; };
+    const refusal = new Error("remote hook refuses deletion");
+    h.cleanup.removeUpstream = async () => { throw refusal; };
+    await assert.rejects(finalizeTaskEpisodeCleanup("PRIMECLAW-10.38", h.episodeHead, "merged", h.f.ctx, h.deps), (error) => {
+      assert.equal(error, refusal);
+      const failure = error.providerTaskObservation.cleanupFailure;
+      assert.equal(failure.stage, "upstream-removal");
+      assert.deepEqual(failure.taskHistory, unavailable
+        ? { availability: "unavailable", error: "task history readback failed" }
+        : { status: "ready", storeDir: join(h.f.worktree, "backlog"), present: false });
+      assert.equal(error.providerTaskObservation.resources.runtime, undefined);
+      assert.ok(error.providerTaskObservation.resources.upstream);
+      return true;
+    });
+    assert.deepEqual(h.record, original);
+    assert.equal(h.calls.some(([kind]) => ["remove-worktree", "remove-branch", "remove-owner"].includes(kind)), false);
+  });
 });
 
 test("cleanup-only task finalization requires verified absence and unchanged ownership before owner deletion", async (t) => {

@@ -702,6 +702,28 @@ bytes, requested-head ref deletion and atomic unchanged-owner removal remain
 protected. No shared-store/server deletion, task edit, merge, archive, push,
 cleanup-progress state, retry coordinator or retained-folder redesign is added.
 
+### Partial cleanup failure observations
+
+A failed resource operation is not proof that nothing was removed. The normal
+`finalize_task_episode` error result preserves the original refusal and adds
+`providerTaskObservation.cleanupFailure` with the failing stage and fresh,
+read-only resource observations. `resources` contains the fresh snapshot only
+when that inspection succeeds. If inspection fails, it is omitted and the
+failure reports `availability: "unavailable"` plus the inspection error. The
+separately labeled `lastVerifiedResources` is historical context, not current
+absence proof. Independent Backlog failures also report a fresh native nested
+clone inspection (including its refusal or unavailable evidence).
+
+The report does not retry the action, continue later removals, approve drifted
+resources, or remove ownership after a failed retirement step. An operation
+that throws to the finalizer stays a failure even if diagnostic readback
+observes the resource absent.
+The owner must inspect the reported partial state and uncertainty before any
+separately authorized continuation. This reporting change alone does not add
+upstream retention, an external-CLI fallback, nonforced Orca removal, or a
+rollback/atomic-preflight guarantee. Do not rerun historical live finalizers to
+test it; use disposable fixtures.
+
 ## Active Episode continuity during a confirmed provider switch
 
 Provider migration is a separate initialization/upgrade maintenance action, not
