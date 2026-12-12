@@ -3,10 +3,10 @@ id: PRIMECLAW-83
 title: >-
   Prime Claw: reduced work-tracking coverage and progress visibility after
   replacing Beads with Backlog.md
-status: In Progress
+status: Ready for Merge
 assignee: []
-created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T17:18:00Z'
+created_date: '2026-12-11 20:07'
+updated_date: '2026-12-12 17:25'
 labels: []
 dependencies: []
 references:
@@ -208,6 +208,8 @@ Native authoring fixture now saves an unfinished discovery outcome/open question
 Standalone command tmp/test-venv/bin/python -m pytest -q -m container tests/test_reviewed_plan_source_loader.py::test_native_observation_entry_durable_cross_worktree_repl --basetemp=tmp/primeclaw83-slice2-native failed before candidate actions: GitHub clone certificate verification in its separate source-loader Docker build. Full build evidence is tmp/primeclaw83-slice2-native/test_native_observation_entry_0/build.stderr. No TLS bypass, host credentials, unrelated repair or live deployment. docs/backlog.md records results and limits. Remaining model-backed acceptance gap is explicit in the current plan; do not repeat completed implementation or claim all AC fulfilled.
 
 Slice 2 publication verified: code 28dc3542fda298f170430eb0b9404c7fac65a746 pushed non-force, direct remote ref matches, git pull --rebase reports up to date and code worktree/index are clean. Exactly four intended files committed; independent task content is separate. All validation handles finished, research child deleted and wait heartbeat removed. Stop after this bounded slice for Conversation review; no further implementation/activation or workflow replay.
+
+Owner review (2026-12-12): accepted two-slice source candidate 28dc3542fda298f170430eb0b9404c7fac65a746 after independent openai-codex/gpt-6.2-astra review found no material defect. Discovery checkpoint finding is resolved. Existing native persistence/compaction and Docker delivery evidence is proportionate; limits on real-model adherence remain disclosed and are not a new live-evaluation or deployment requirement. Source is Ready for Merge under Joe standing safe-completion authority; not merged or activated by this status. Preserve the exact Episode/resources and source-versus-live distinction.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
