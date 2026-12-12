@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T16:51:00Z'
+updated_date: '2026-12-12T17:00:00Z'
 labels: []
 dependencies: []
 references:
@@ -18,6 +18,8 @@ references:
   - REQUIREMENTS.md
 documentation:
   - docs/project-initialization.md
+modified_files:
+  - src/prime-agent-plugin/extension-support/spec-episode.ts
 priority: p1
 type: bug
 ordinal: 160000
@@ -79,3 +81,9 @@ Validate with disposable guarded-remote, Orca, and session fixtures only. Never 
 
 7. Extend the existing cleanup transport, finalizer, and registered-tool cases in `tests/spec_episode_extension.test.mjs` (and related tool/schema assertions where affected). Use disposable guarded remotes, Orca command fixtures, and session trees. Cover upfront retention; a rejected deletion followed by each explicit recovery choice; successful separate removal with zero subsequent deletion pushes; failed/malformed/drifted readback; early lock/dirt/foreign-terminal/attachment/busy/changed-identity refusal before avoidable record loss; nonforced removal with local branch preserved or already absent; late refusal and delete-then-nonzero with truthful observations/ownership retained until verified; and same-binding continuation without recreation. Preserve Backlog/Beads, non-main integration, descendant, abandonment, and failed-allocation regressions. Replace forced-removal expectations only in the affected cleanup path. During authorized implementation, run the relevant regressions through the repository's Docker harness and `scripts/test-tier1.sh --probe` after plugin-source changes. Stop at a reviewable candidate: publication does not authorize merge, release, user-global installation, restart, or historical cleanup. Report the next separate acceptance/activation boundary.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Execution slice 1: improve cleanup failure reporting only. Record the failing stage, fresh resource and nested task-history observations, original refusal, and unavailable evidence without masking the error or retrying. Leave upstream retention/separate-removal options, early checks/reordering, and nonforced Orca retirement for subsequent slices. No live cleanup or activation. The linked checkout lacks deps/backlog/dist/backlog; the installed native backlog 1.55.3 is available and used for exact task authoring.
+<!-- SECTION:NOTES:END -->
