@@ -529,9 +529,10 @@ test("task handoff remains disjoint from retained folder handoff", async () => {
   assert.equal(f.created.length, 0);
 });
 
-test("finalize_task_episode exposes only terminal identity without second confirmation", () => {
+test("finalize_task_episode exposes terminal identity and optional upstream disposition without second confirmation", () => {
   const f = fixture(); const tool = f.tools.get("finalize_task_episode");
-  assert.deepEqual(Object.keys(tool.parameters.properties).sort(), ["episodeHead", "outcome", "taskId"]);
+  assert.deepEqual(Object.keys(tool.parameters.properties).sort(), ["episodeHead", "outcome", "taskId", "upstreamDisposition"]);
+  assert.deepEqual(tool.parameters.properties.upstreamDisposition.enum, ["delete", "retain", "verify-absent"]);
   assert.deepEqual([...tool.parameters.required].sort(), ["episodeHead", "outcome", "taskId"]);
   assert.deepEqual(tool.parameters.properties.outcome.enum, ["merged", "abandoned"]);
   assert.equal(tool.parameters.additionalProperties, false);

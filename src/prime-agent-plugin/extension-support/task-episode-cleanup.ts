@@ -10,6 +10,7 @@ import {
   type SessionSummary,
   type TaskEpisodeCleanupAdapter,
   type TaskEpisodeCleanupSnapshot,
+  type TaskEpisodeUpstreamDisposition,
 } from "./spec-episode.ts";
 import { effectiveTaskEpisodeIntegrationBranch, type TaskEpisodeOwnershipRecord } from "./episode-ownership.ts";
 
@@ -363,11 +364,24 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
     if (after) throw new Error("Task Episode cleanup did not remove the exact Episode session tree");
   }
 
-  async removeWorktree(record: TaskEpisodeOwnershipRecord): Promise<void> {
+  private verifyUpstreamDisposition(snapshot: TaskEpisodeCleanupSnapshot, disposition: TaskEpisodeUpstreamDisposition): void {
+    if (disposition === "retain") {
+      if (!snapshot.upstream || snapshot.upstream.head !== this.expectedHead) {
+        throw new Error("Task Episode cleanup requires the retained upstream at the exact expected Episode head");
+      }
+    } else if (disposition === "delete" || disposition === "verify-absent") {
+      if (snapshot.upstream) throw new Error("Task Episode cleanup requires exact upstream absence before local retirement");
+    } else {
+      throw new Error("Task Episode cleanup requires an exact upstream disposition");
+    }
+  }
+
+  async removeWorktree(record: TaskEpisodeOwnershipRecord, disposition: TaskEpisodeUpstreamDisposition = "delete"): Promise<void> {
     const before = await this.inspect(record);
-    if (before.runtime || before.upstream || !before.worktree || !before.worktree.clean
+    this.verifyUpstreamDisposition(before, disposition);
+    if (before.runtime || !before.worktree || !before.worktree.clean
       || before.worktree.branch !== record.branch) {
-      throw new Error("Task Episode cleanup worktree removal requires runtime/upstream absence and exact clean worktree identity");
+      throw new Error("Task Episode cleanup worktree removal requires runtime absence and exact clean worktree identity");
     }
     if (record.engine === "orca") {
       const worktree = this.orcaWorktree(record);
@@ -390,18 +404,12 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
           throw new Error("Task Episode cleanup refuses to remove an Orca worktree with foreign terminals");
         }
         if (this.status(record.worktree!) !== "") {
-          throw new Error("Task Episode cleanup refuses to force-remove a dirty Orca worktree");
+          throw new Error("Task Episode cleanup refuses to remove a dirty Orca worktree");
         }
-        try {
-          this.orcaMutation(
-            ["worktree", "rm", "--worktree", `id:${record.worktreeId}`, "--force"],
-            "Orca worktree removal",
-          );
-        } catch (error) {
-          // Orca can fail its post-removal inspection after deleting the worktree
-          // and branch config. Reuse this invocation's resolved upstream identity.
-          if ((await this.inspect(record)).worktree) throw error;
-        }
+        this.orcaMutation(
+          ["worktree", "rm", "--worktree", `id:${record.worktreeId}`],
+          "Orca worktree removal",
+        );
       }
       return;
     }
@@ -420,8 +428,12 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
     }
   }
 
-  async removeUpstream(record: TaskEpisodeOwnershipRecord): Promise<void> {
+  async removeUpstream(record: TaskEpisodeOwnershipRecord, disposition: TaskEpisodeUpstreamDisposition = "delete"): Promise<void> {
     const before = await this.inspect(record);
+    if (disposition !== "delete") {
+      this.verifyUpstreamDisposition(before, disposition);
+      return;
+    }
     if (before.runtime || (before.worktree && (!before.worktree.clean || before.worktree.branch !== record.branch))) {
       throw new Error("Task Episode cleanup upstream removal requires runtime absence and an exact clean worktree if present");
     }
@@ -439,12 +451,13 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
     }
   }
 
-  async removeBranch(record: TaskEpisodeOwnershipRecord): Promise<void> {
+  async removeBranch(record: TaskEpisodeOwnershipRecord, disposition: TaskEpisodeUpstreamDisposition = "delete"): Promise<void> {
     const before = await this.inspect(record);
     if (before.runtime || before.worktree) {
       throw new Error("Task Episode cleanup branch removal requires runtime and worktree absence");
     }
-    if (before.upstream) await this.removeUpstream(record);
+    if (disposition === "delete" && before.upstream) await this.removeUpstream(record, disposition);
+    this.verifyUpstreamDisposition(await this.inspect(record), disposition);
     const branch = this.branchHead(this.projectRoot, record.branch!);
     if (!branch) return;
     if (branch.head !== this.expectedHead) {

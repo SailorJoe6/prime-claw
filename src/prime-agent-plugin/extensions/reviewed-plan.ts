@@ -24,6 +24,7 @@ import {
   type TaskEpisodeAdmissionOptions,
   type TaskEpisodeCleanupDependencies,
   type TaskEpisodeCleanupOutcome,
+  type TaskEpisodeUpstreamDisposition,
   type TaskEpisodeCreationDependencies,
   type TaskEpisodeHandoffDependencies,
   type TaskEpisodePlacementDependencies,
@@ -474,6 +475,7 @@ type TaskEpisodeCleanupParams = {
   taskId: string;
   episodeHead: string;
   outcome: TaskEpisodeCleanupOutcome;
+  upstreamDisposition?: TaskEpisodeUpstreamDisposition;
 };
 
 function placementHost(placement: TaskEpisodeAdmissionOptions): string | undefined {
@@ -507,6 +509,7 @@ async function runTaskEpisodeCleanup(
       {
         cleanup,
         cleanupGit,
+        upstreamDisposition: params.upstreamDisposition,
         ...(dependencies.ownership ? { ownership: dependencies.ownership } : {}),
         ...(dependencies.taskRunner ? { taskRunner: dependencies.taskRunner } : {}),
         ...(dependencies.taskResolver ? { taskResolver: dependencies.taskResolver } : {}),
@@ -920,6 +923,7 @@ export function createReviewedPlanExtension(dependencies?: ReviewedPlanDependenc
           taskId: { type: "string", description: "Canonical task ID" },
           episodeHead: { type: "string", description: "Requested Episode commit OID" },
           outcome: { type: "string", enum: ["merged", "abandoned"], description: "Requested outcome label" },
+          upstreamDisposition: { type: "string", enum: ["delete", "retain", "verify-absent"], description: "Requested upstream ref disposition (default: delete)" },
         },
         required: ["taskId", "episodeHead", "outcome"],
         additionalProperties: false,
@@ -928,7 +932,7 @@ export function createReviewedPlanExtension(dependencies?: ReviewedPlanDependenc
         try {
           const details = await runTaskEpisodeCleanup(params as TaskEpisodeCleanupParams, ctx, dependencies ?? {});
           return {
-            content: [{ type: "text", text: `Task Episode resources removed and ownership closed for ${params.taskId}.\n${JSON.stringify(details)}` }],
+            content: [{ type: "text", text: `Task Episode requested cleanup verified and ownership closed for ${params.taskId}.\n${JSON.stringify(details)}` }],
             details,
           };
         } catch (error) {

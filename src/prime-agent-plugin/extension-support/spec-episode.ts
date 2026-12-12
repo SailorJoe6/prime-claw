@@ -341,6 +341,7 @@ export interface TaskEpisodeCleanupGit {
 }
 
 export type TaskEpisodeCleanupOutcome = "merged" | "abandoned";
+export type TaskEpisodeUpstreamDisposition = "delete" | "retain" | "verify-absent";
 export type TaskEpisodeCleanupSnapshot = {
   runtime?: { cwd: string; idle: boolean };
   worktree?: { path: string; branch: string; head: string; clean: boolean };
@@ -350,11 +351,12 @@ export type TaskEpisodeCleanupSnapshot = {
 export interface TaskEpisodeCleanupAdapter {
   inspect(record: TaskEpisodeOwnershipRecord): Promise<TaskEpisodeCleanupSnapshot>;
   removeRuntime(record: TaskEpisodeOwnershipRecord): Promise<void>;
-  removeUpstream(record: TaskEpisodeOwnershipRecord): Promise<void>;
-  removeWorktree(record: TaskEpisodeOwnershipRecord): Promise<void>;
-  removeBranch(record: TaskEpisodeOwnershipRecord): Promise<void>;
+  removeUpstream(record: TaskEpisodeOwnershipRecord, disposition?: TaskEpisodeUpstreamDisposition): Promise<void>;
+  removeWorktree(record: TaskEpisodeOwnershipRecord, disposition?: TaskEpisodeUpstreamDisposition): Promise<void>;
+  removeBranch(record: TaskEpisodeOwnershipRecord, disposition?: TaskEpisodeUpstreamDisposition): Promise<void>;
 }
 export interface TaskEpisodeCleanupDependencies {
+  upstreamDisposition?: TaskEpisodeUpstreamDisposition;
   ownership?: Pick<EpisodeOwnershipStore, "read"> & {
     removeTask(projectRoot: string, expected: TaskEpisodeOwnershipRecord): void;
   };
@@ -373,8 +375,9 @@ export type TaskEpisodeCleanupResult = {
   outcome: TaskEpisodeCleanupOutcome;
   taskId: string;
   episodeHead: string;
-  resourcesRemoved: true;
+  resourcesRemoved: boolean;
   ownershipRemoved: true;
+  branchDispositions: { local: "absent"; upstream: "retained" | "absent" };
   providerTaskObservation: Record<string, unknown>;
 };
 
@@ -3143,6 +3146,13 @@ export async function finalizeTaskEpisodeCleanup(
   const record = store.read(projectRoot, ctx.sessionManager.getSessionId());
   if (!record) throw new Error(`No durable task-native Episode ownership exists for ${taskId}`);
   exactOwnedTaskCleanupRecord(record, taskId, ctx.sessionManager.getSessionId());
+  const disposition = dependencies.upstreamDisposition ?? "delete";
+  if (!["delete", "retain", "verify-absent"].includes(disposition)) {
+    throw new Error("Task Episode cleanup requires an exact upstream disposition");
+  }
+  if (disposition !== "delete" && (outcome !== "merged" || !record.episodeId)) {
+    throw new Error("Explicit upstream recovery is only supported for a bound merged Episode");
+  }
   taskIntegrationBranch(git, projectRoot, effectiveTaskEpisodeIntegrationBranch(record));
   const inspect = async (): Promise<TaskEpisodeCleanupSnapshot> => {
     taskIntegrationBranch(git, projectRoot, effectiveTaskEpisodeIntegrationBranch(record));
@@ -3157,8 +3167,18 @@ export async function finalizeTaskEpisodeCleanup(
   );
 
   providerTaskObservation.resources = snapshot;
-  let stage = "task-history-inspection";
+  let stage = "upstream-disposition-verification";
+  const verifyDisposition = (current: TaskEpisodeCleanupSnapshot): void => {
+    if (disposition === "retain" && !current.upstream) {
+      throw new Error("Task Episode cleanup requires the retained upstream at the exact expected Episode head");
+    }
+    if (disposition === "verify-absent" && current.upstream) {
+      throw new Error("Task Episode cleanup requires verified separate upstream removal; ref is still present");
+    }
+  };
   try {
+    verifyDisposition(snapshot);
+    stage = "task-history-inspection";
     // Remove only the exact nested clone; the owner applies terminal/publication
     // policy to its native observations before requesting resource removal.
     if (isPublishedBacklogTaskEpisodeOwnership(record) && snapshot.worktree) {
@@ -3183,11 +3203,11 @@ export async function finalizeTaskEpisodeCleanup(
       snapshot = await inspect();
       if (snapshot.runtime) throw new Error("Task Episode cleanup runtime removal was not verified exactly");
     }
-    // Orca may delete the local branch during worktree removal, so the upstream
-    // must be absent before invoking that provider operation.
-    if (snapshot.upstream) {
+    // Explicit recovery never sends another deletion push. The adapter freshly
+    // verifies the requested ref state before each local retirement operation.
+    if (snapshot.upstream && disposition === "delete") {
       stage = "upstream-removal";
-      await dependencies.cleanup.removeUpstream(record);
+      await dependencies.cleanup.removeUpstream(record, disposition);
       snapshot = await inspect();
       if (snapshot.runtime || snapshot.upstream) {
         throw new Error("Task Episode cleanup upstream removal was not verified exactly");
@@ -3195,7 +3215,7 @@ export async function finalizeTaskEpisodeCleanup(
     }
     if (snapshot.worktree) {
       stage = "worktree-removal";
-      await dependencies.cleanup.removeWorktree(record);
+      await dependencies.cleanup.removeWorktree(record, disposition);
       snapshot = await inspect();
       if (snapshot.runtime || snapshot.worktree) {
         throw new Error("Task Episode cleanup worktree removal was not verified exactly");
@@ -3203,15 +3223,19 @@ export async function finalizeTaskEpisodeCleanup(
     }
     if (snapshot.branch) {
       stage = "branch-removal";
-      await dependencies.cleanup.removeBranch(record);
+      await dependencies.cleanup.removeBranch(record, disposition);
       snapshot = await inspect();
     }
-    if (snapshot.runtime || snapshot.worktree || snapshot.branch || snapshot.upstream) {
-      throw new Error("Task Episode cleanup did not remove every exact resource");
+    stage = "final-resource-verification";
+    verifyDisposition(snapshot);
+    if (snapshot.runtime || snapshot.worktree || snapshot.branch || (disposition !== "retain" && snapshot.upstream)) {
+      throw new Error("Task Episode cleanup did not verify every requested resource disposition");
     }
+    providerTaskObservation.resources = snapshot;
     stage = "ownership-removal";
     store.removeTask(projectRoot, record);
-    return { verified: true, outcome, taskId, episodeHead, resourcesRemoved: true, ownershipRemoved: true, providerTaskObservation };
+    return { verified: true, outcome, taskId, episodeHead, resourcesRemoved: !snapshot.upstream, ownershipRemoved: true,
+      branchDispositions: { local: "absent", upstream: snapshot.upstream ? "retained" : "absent" }, providerTaskObservation };
   } catch (error) {
     // A failed mutation may already have removed resources. Never present the
     // initial snapshot as current, or let a failed readback hide the refusal.

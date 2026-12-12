@@ -498,8 +498,19 @@ its proven children have finished and are idle. After an authorized task-native
 terminal outcome is committed, published, and verified, clean up its exact
 runtime, worktree, and branches automatically without asking again. Preserve
 unrelated work, shared task storage, and other owners. Close ownership only
-after the owned resources are gone. On failure inspect current facts and
-continue safely; do not add cleanup-progress state or blindly retry commands.
+after the requested resource dispositions are verified. For a merged, published
+Done Episode, the owner may explicitly retain its exact configured upstream at
+the expected Episode head, including on the first call, or verify separate
+removal after a policy-blocked deletion. Neither choice sends another deletion
+push or prevents independent local-branch retirement. Unknown or drifted refs
+are not resolved. Use nonforced Orca worktree removal without delete-branch;
+report native refusals and actual partial effects, including unavailable evidence
+and deliberately retained refs. When existing deletion authority and repository
+policy permit `gh`/`glab`, the owner may use that supported route separately and
+then independently verify exact-ref absence; do not automate a policy bypass.
+On failure inspect current facts and continue safely; do not add cleanup-progress
+state or blindly retry commands. These recovery choices do not change abandonment,
+failed allocation, or genuine session/terminal identity protections.
 
 Sources: [PRIMECLAW-10.26][T10_26], [10.40][T10_40], [10.41][T10_41], [43][T43],
 [45][T45]; US-24. Retained version-1 bookkeeping is distinct; see P18.

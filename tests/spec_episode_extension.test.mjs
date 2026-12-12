@@ -2104,7 +2104,7 @@ test("cleanup-only task finalization removes exact resources then deletes only t
   const result = await finalizeTaskEpisodeCleanup("PRIMECLAW-10.38", h.episodeHead, "merged", h.f.ctx, h.deps);
   assert.deepEqual({ ...result, providerTaskObservation: undefined }, {
     providerTaskObservation: undefined, verified: true, outcome: "merged", taskId: "PRIMECLAW-10.38", episodeHead: h.episodeHead,
-    resourcesRemoved: true, ownershipRemoved: true,
+    resourcesRemoved: true, ownershipRemoved: true, branchDispositions: { local: "absent", upstream: "absent" },
   });
   assert.equal(h.record, undefined);
   assert.deepEqual(h.foreignRecord, foreignBefore);
@@ -3588,7 +3588,7 @@ async function failedTaskStartupFixture(t, retire, { cleanupOnly = false } = {})
         return worktree ? reply({ worktree: { ...worktree, identity: { key: worktree.identity }, projectHostSetupId: placement.id } })
           : { status: 1, stdout: JSON.stringify({ ok: false, error: { code: "selector_not_found" } }), stderr: "" };
       }
-      assert.deepEqual(args, ["worktree", "rm", "--worktree", `id:${failed.worktreeId}`, "--force", "--json"]);
+      assert.deepEqual(args, ["worktree", "rm", "--worktree", `id:${failed.worktreeId}`, "--json"]);
       if (removeError) return { status: 1, stdout: JSON.stringify({ ok: false, error: { code: "fixture_failure", message: removeError } }), stderr: "" };
       f.git(f.root, "worktree", "remove", "--", worktree.path);
       worktree = undefined;
@@ -4981,7 +4981,7 @@ test("production cleanup adapter fails closed when a saved-session file is missi
 });
 
 
-function productionOrcaCleanupFixture(t, removal = "success", removeLocalBranch = true) {
+function productionOrcaCleanupFixture(t, removal = "success", removeLocalBranch = true, upstreamDisposition = "delete") {
   const root = mkdtempSync(join(tmpdir(), "prime-claw-cleanup-orca-"));
   execFileSync("git", ["init", "-q", "-b", "main", root]);
   execFileSync("git", ["-C", root, "config", "user.name", "Fixture"]); execFileSync("git", ["-C", root, "config", "user.email", "fixture@example.test"]);
@@ -5034,8 +5034,8 @@ function productionOrcaCleanupFixture(t, removal = "success", removeLocalBranch 
     ] : [] });
     if (args[0] === "terminal" && args[1] === "close") { terminalPresent = false; return ok({ closed: true }); }
     if (args[0] === "worktree" && args[1] === "rm") {
-      assert.ok(args.includes("--force")); assert.equal(args.includes("TRUE"), false);
-      assert.equal(execFileSync("git", ["-C", root, "ls-remote", "--refs", "--", "delivery", "refs/heads/episode-orca"], { encoding: "utf8" }).trim(), "", "remote must be absent before Orca can also delete the branch");
+      assert.equal(args.includes("--force"), false); assert.equal(args.includes("--delete-branch"), false); assert.ok(args.includes("--json"));
+      assert.equal(execFileSync("git", ["-C", root, "ls-remote", "--refs", "--", "delivery", "refs/heads/episode-orca"], { encoding: "utf8" }).trim(), upstreamDisposition === "retain" ? `${head}\trefs/heads/episode-orca` : "");
       if (["present", "foreign", "changed", "observation-error"].includes(removal)) return failed();
       execFileSync("git", ["-C", root, "worktree", "remove", "--force", "--", worktree]);
       if (removeLocalBranch) execFileSync("git", ["-C", root, "branch", "-D", "episode-orca"]);
@@ -5047,10 +5047,10 @@ function productionOrcaCleanupFixture(t, removal = "success", removeLocalBranch 
   } };
   const record = parseEpisodeOwnership({ version: 2, status: "active", operationId: "op", engine: "orca", ownerSessionId: "owner", taskId: "PRIMECLAW-1", taskPath: "backlog/tasks/task.md", baseRef: base, createdAt: "x", updatedAt: "x", projectSetupId: "setup", worktreeId: "wt", worktreeIdentity: "identity", worktree, branch: "episode-orca", head: base, episodeId: "episode", episodeSessionFile: sessionFile, episodeActiveSessionId: "route", terminalHandle: "term", terminalHandles: ["fallback", "term"] });
   const adapter = new CliTaskEpisodeCleanupAdapter(root, head, { sessions, runner });
-  return { root, worktree, head, record, adapter, calls, runner, sessions };
+  return { root, worktree, head, record, adapter, calls, runner, sessions, upstream };
 }
 
-test("production Orca cleanup adapter force-removes only an exact verified-clean terminal-bearing worktree", async (t) => {
+test("production Orca cleanup adapter nonforce-removes only an exact verified-clean terminal-bearing worktree", async (t) => {
   const { root, worktree, head, record, adapter, calls } = productionOrcaCleanupFixture(t);
   assert.ok((await adapter.inspect(record)).runtime);
   await adapter.removeRuntime(record);
@@ -5079,12 +5079,12 @@ test("production Orca cleanup adapter force-removes only an exact verified-clean
   assert.equal(calls.some((args) => args[0] === "terminal" && args[1] === "close"), false);
   const remove = calls.find((args) => args[0] === "worktree" && args[1] === "rm");
   assert.ok(remove.includes("id:wt"));
-  assert.ok(remove.includes("--force")); assert.equal(remove.includes("TRUE"), false);
+  assert.equal(remove.includes("--force"), false); assert.equal(remove.includes("--delete-branch"), false);
 });
 
 
 
-function orcaCleanupFinalization(f) {
+function orcaCleanupFinalization(f, upstreamDisposition) {
   const { root, record, adapter, head } = f;
   const foreign = { ...record, ownerSessionId: "foreign-owner", taskId: "PRIMECLAW-2", taskPath: "backlog/tasks/foreign.md",
     operationId: "foreign-op", worktree: join(root, "foreign"), branch: "foreign", worktreeId: "foreign-wt",
@@ -5097,7 +5097,7 @@ function orcaCleanupFinalization(f) {
     getSessionId: () => record.ownerSessionId, getSessionFile: () => join(root, "owner.jsonl"), getHeader: () => ({ rlmDepth: 0 }),
   } };
   const deps = {
-    cleanup: adapter,
+    cleanup: adapter, upstreamDisposition,
     cleanupGit: {
       repositoryRoot: () => root, branch: () => "main", head: () => head, upstreamHead: () => head,
       assertCleanWorktree() {},
@@ -5109,16 +5109,19 @@ function orcaCleanupFinalization(f) {
   return { owners, foreign, finalize: () => finalizeTaskEpisodeCleanup(record.taskId, head, "merged", ctx, deps) };
 }
 
-test("production Orca cleanup finishes the same invocation after delete-then-nonzero", async (t) => {
+test("production Orca cleanup preserves delete-then-nonzero as a failure with fresh observations", async (t) => {
   for (const removeLocalBranch of [true, false]) await t.test(`Orca also removes branch/config: ${removeLocalBranch}`, async (t) => {
     const f = productionOrcaCleanupFixture(t, "removed-error", removeLocalBranch);
-    const h = orcaCleanupFinalization(f);
-    const result = await h.finalize();
-    assert.equal(result.resourcesRemoved, true);
-    assert.equal(result.ownershipRemoved, true);
-    assert.deepEqual(h.owners(), { "foreign-owner": h.foreign });
+    const h = orcaCleanupFinalization(f), before = h.owners();
+    await assert.rejects(h.finalize(), (error) => {
+      assert.match(error.message, /Orca worktree removal failed/);
+      assert.equal(error.providerTaskObservation.cleanupFailure.stage, "worktree-removal");
+      assert.equal(error.providerTaskObservation.resources.worktree, undefined);
+      assert.equal(Boolean(error.providerTaskObservation.resources.branch), !removeLocalBranch);
+      return true;
+    });
+    assert.deepEqual(h.owners(), before);
     assert.equal(existsSync(f.worktree), false);
-    assert.deepEqual(await f.adapter.inspect(f.record), {});
     assert.equal(f.calls.filter((args) => args[0] === "worktree" && args[1] === "rm").length, 1, "no removal retry");
     if (removeLocalBranch) await assert.rejects(
       new CliTaskEpisodeCleanupAdapter(f.root, f.head, { sessions: f.sessions, runner: f.runner }).inspect(f.record),
@@ -5754,3 +5757,127 @@ for (const scenario of ["delayed-valid", "delayed-split", "missing", "partial", 
     assert.ok(timers.includes(15_000), "default hello deadline is 15 seconds");
   });
 }
+
+
+test("upstream recovery modes never delete a remote indirectly during local branch retirement", async (t) => {
+  for (const disposition of ["retain", "verify-absent"]) await t.test(disposition, async (t) => {
+    const f = cleanupTransportFixture(t);
+    // An actual receive hook blocks ordinary deletion in this disposable remote.
+    const hook = join(f.upstream.remotePath, "hooks", "pre-receive");
+    writeFileSync(hook, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    await assert.rejects(f.adapter().removeBranch(f.record), /Git upstream removal failed/);
+    assert.equal(f.localPresent(), true); assert.equal(f.remoteHead(), f.head);
+    const pushesAfterRefusal = f.calls.filter((args) => args[0] === "push").length;
+    if (disposition === "verify-absent") {
+      // Models a separate already-authorized removal, not a finalizer fallback.
+      execFileSync("git", ["--git-dir", f.upstream.remotePath, "update-ref", "-d", f.upstream.ref, f.head]);
+    }
+    const adapter = f.adapter();
+    await adapter.removeUpstream(f.record, disposition);
+    await adapter.removeBranch(f.record, disposition);
+    assert.equal(f.localPresent(), false);
+    assert.equal(f.remoteHead(), disposition === "retain" ? f.head : undefined);
+    assert.equal(f.calls.filter((args) => args[0] === "push").length, pushesAfterRefusal);
+    const reads = f.calls.filter((args) => args[0] === "ls-remote");
+    assert.ok(reads.length > 0);
+    assert.ok(reads.every((args) => args.at(-1) === f.upstream.ref && args.at(-2) === f.upstream.remotePath));
+    assert.equal(f.remoteHead(f.upstream.remote, "refs/heads/unrelated-main"), f.otherHead);
+  });
+});
+
+test("upstream retention works upfront with no deletion attempt", async (t) => {
+  const f = cleanupTransportFixture(t);
+  await f.adapter().removeBranch(f.record, "retain");
+  assert.equal(f.localPresent(), false); assert.equal(f.remoteHead(), f.head);
+  assert.equal(f.calls.some((args) => args[0] === "push"), false);
+});
+
+test("upstream recovery refuses absent retention, present separate-removal, drift, and unavailable or malformed exact lookup", async (t) => {
+  for (const scenario of ["retain-absent", "verify-present", "drift", "unavailable", "malformed", "ambiguous"]) {
+    for (const disposition of scenario === "retain-absent" ? ["retain"] : scenario === "verify-present" ? ["verify-absent"] : ["retain", "verify-absent"]) {
+      await t.test(`${scenario}: ${disposition}`, async (t) => {
+        const f = cleanupTransportFixture(t);
+        if (scenario === "retain-absent") execFileSync("git", ["--git-dir", f.upstream.remotePath, "update-ref", "-d", f.upstream.ref]);
+        if (scenario === "drift") execFileSync("git", ["--git-dir", f.upstream.remotePath, "update-ref", f.upstream.ref, f.otherHead]);
+        f.beforeCommand = (args) => {
+          if (args[0] !== "ls-remote") return;
+          if (scenario === "unavailable") return { status: 1, stdout: "", stderr: "remote unavailable" };
+          if (scenario === "malformed") return { status: 0, stdout: `not-a-head\t${f.upstream.ref}\n`, stderr: "" };
+          if (scenario === "ambiguous") return { status: 0, stdout: `${f.head}\t${f.upstream.ref}\n${f.head}\trefs/heads/foreign\n`, stderr: "" };
+        };
+        await assert.rejects(f.adapter().removeBranch(f.record, disposition), /upstream|retained|head/);
+        assert.equal(f.localPresent(), true);
+        assert.equal(f.calls.some((args) => args[0] === "push" || (args[0] === "update-ref" && args.includes("-d"))), false);
+      });
+    }
+  }
+});
+
+test("merged finalization verifies and reports separate branch dispositions through nonforced Orca removal", async (t) => {
+  for (const disposition of ["retain", "verify-absent"]) for (const removeLocalBranch of [false, true]) {
+    await t.test(`${disposition}, provider removes local branch: ${removeLocalBranch}`, async (t) => {
+      const f = productionOrcaCleanupFixture(t, "success", removeLocalBranch, disposition);
+      if (disposition === "verify-absent") execFileSync("git", ["--git-dir", f.upstream.remotePath, "update-ref", "-d", f.upstream.ref]);
+      const gitCalls = [], run = f.runner.run.bind(f.runner);
+      f.runner.run = (command, args, options) => { if (command === "git") gitCalls.push(args); return run(command, args, options); };
+      const h = orcaCleanupFinalization(f, disposition), result = await h.finalize();
+      assert.equal(result.verified, true); assert.equal(result.ownershipRemoved, true);
+      assert.equal(result.resourcesRemoved, disposition !== "retain");
+      assert.deepEqual(result.branchDispositions, { local: "absent", upstream: disposition === "retain" ? "retained" : "absent" });
+      assert.deepEqual(result.providerTaskObservation.resources, await f.adapter.inspect(f.record));
+      assert.equal(gitCalls.some((args) => args[0] === "push"), false);
+      assert.deepEqual(h.owners(), { "foreign-owner": h.foreign });
+      const removal = f.calls.find((args) => args[0] === "worktree" && args[1] === "rm");
+      assert.deepEqual(removal, ["worktree", "rm", "--worktree", "id:wt", "--json"]);
+      assert.equal(existsSync(f.worktree), false);
+    });
+  }
+});
+
+test("explicit recovery refuses the wrong upstream state before any task clone or runtime removal", async (t) => {
+  for (const disposition of ["retain", "verify-absent"]) await t.test(disposition, async () => {
+    const h = cleanupHarness("merged", { upstream: disposition !== "retain" });
+    h.deps.upstreamDisposition = disposition;
+    const before = structuredClone(h.record);
+    await assert.rejects(finalizeTaskEpisodeCleanup(before.taskId, h.episodeHead, "merged", h.f.ctx, h.deps), /retained upstream|verified separate upstream removal/);
+    assert.equal(h.calls.some(([kind]) => kind.startsWith("remove-")), false);
+    assert.deepEqual(h.record, before);
+  });
+});
+
+test("upstream recovery does not extend abandonment or failed-allocation policy", async (t) => {
+  for (const disposition of ["retain", "verify-absent", "invalid"]) for (const outcome of ["merged", "abandoned"]) {
+    await t.test(`${outcome}, ${disposition}`, async () => {
+      const h = cleanupHarness(outcome, { record: outcome === "merged" ? {
+        status: "uncertain", episodeId: undefined, episodeSessionFile: undefined, episodeActiveSessionId: undefined,
+      } : {} });
+      h.deps.upstreamDisposition = disposition;
+      await assert.rejects(finalizeTaskEpisodeCleanup(h.record.taskId, h.episodeHead, outcome, h.f.ctx, h.deps), /upstream|resource identity/);
+      assert.equal(h.calls.some(([kind]) => kind.startsWith("remove-")), false);
+    });
+  }
+});
+
+test("registered cleanup schema passes the explicit upstream disposition and does not claim all resources removed", async () => {
+  const h = cleanupHarness(), tools = new Map(), guideRoot = join(h.f.root, "guide");
+  mkdirSync(join(guideRoot, "skills", "prime-claw-oversee-episode"), { recursive: true });
+  writeFileSync(join(guideRoot, "skills", "prime-claw-oversee-episode", "SKILL.md"), "editable owner guidance");
+  const seen = [];
+  createReviewedPlanExtension({ guideRoot, taskCleanup: h.cleanup, taskCleanupGit: h.cleanupGit,
+    taskActions: { async cleanup(taskId, head, outcome, ctx, deps) {
+      seen.push(deps.upstreamDisposition);
+      return { verified: true, resourcesRemoved: false, ownershipRemoved: true,
+        branchDispositions: { local: "absent", upstream: "retained" } };
+    } },
+  })({ registerTool(tool) { tools.set(tool.name, tool); }, registerCommand() {}, on() {}, sendMessage() {}, sendUserMessage() { throw new Error("no assignment"); } });
+  const tool = tools.get("finalize_task_episode");
+  assert.deepEqual(tool.parameters.properties.upstreamDisposition.enum, ["delete", "retain", "verify-absent"]);
+  assert.equal(tool.parameters.required.includes("upstreamDisposition"), false);
+  for (const disposition of [undefined, "retain", "verify-absent"]) {
+    const result = await tool.execute("cleanup", { taskId: h.record.taskId, episodeHead: h.episodeHead, outcome: "merged", upstreamDisposition: disposition }, undefined, undefined, h.f.ctx);
+    assert.equal(result.isError, undefined); assert.equal(result.details.result.resourcesRemoved, false);
+    assert.match(result.content[0].text, /requested cleanup verified/);
+    assert.doesNotMatch(result.content[0].text, /resources removed and ownership closed/);
+  }
+  assert.deepEqual(seen, [undefined, "retain", "verify-absent"]);
+});
