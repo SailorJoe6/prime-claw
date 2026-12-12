@@ -2188,7 +2188,7 @@ test("cleanup finalization treats the actual upstream as an independent exact re
     await finalizeTaskEpisodeCleanup("PRIMECLAW-10.38", h.episodeHead, "merged", h.f.ctx, h.deps);
     assert.equal(h.record, undefined);
     assert.deepEqual(h.calls.filter(([kind]) => kind.startsWith("remove-")), [
-      ["remove-runtime"], ["remove-upstream"], ["remove-worktree"], ...(localPresent ? [["remove-branch"]] : []), ["remove-owner"],
+      ["remove-upstream"], ["remove-runtime"], ["remove-worktree"], ...(localPresent ? [["remove-branch"]] : []), ["remove-owner"],
     ]);
   });
   await t.test("remote mismatch blocks before any destructive mutation", async () => {
@@ -2298,7 +2298,7 @@ test("cleanup-only finalization verifies merged Beads terminal publication witho
   assert.equal(existsSync(h.sentinel), true);
   assert.deepEqual(h.calls.filter((call) => call[0] === "direct-remote"), []);
   assert.deepEqual(h.calls.filter(([kind]) => kind.startsWith("remove-")), [
-    ["remove-runtime"], ["remove-upstream"], ["remove-worktree"], ["remove-branch"], ["remove-owner"],
+    ["remove-upstream"], ["remove-runtime"], ["remove-worktree"], ["remove-branch"], ["remove-owner"],
   ]);
 });
 
@@ -2324,7 +2324,7 @@ test("Beads cleanup accepts every combination of already absent resources withou
       assert.equal(h.record, undefined);
       assert.equal(existsSync(h.sentinel), true);
       assert.deepEqual(h.calls.filter(([kind]) => kind.startsWith("remove-")), [
-        ...(runtime ? [["remove-runtime"]] : []), ...(upstream ? [["remove-upstream"]] : []),
+        ...(upstream ? [["remove-upstream"]] : []), ...(runtime ? [["remove-runtime"]] : []),
         ...(worktree ? [["remove-worktree"]] : []), ...(branch ? [["remove-branch"]] : []), ["remove-owner"],
       ]);
     });
@@ -2670,7 +2670,7 @@ test("cleanup failure reports fresh partial resources and preserves the original
     assert.equal(error, refusal);
     const observation = error.providerTaskObservation;
     assert.equal(observation.cleanupFailure.stage, "upstream-removal");
-    assert.equal(observation.resources.runtime, undefined);
+    assert.ok(observation.resources.runtime, "upstream refusal preserves the runtime");
     assert.deepEqual(observation.resources, h.state);
     assert.deepEqual(observation.cleanupFailure.resources, { availability: "observed", snapshot: h.state });
     assert.ok(observation.resources.worktree); assert.ok(observation.resources.branch); assert.ok(observation.resources.upstream);
@@ -2752,17 +2752,17 @@ test("cleanup failure observes nested task-history removal and contains secondar
       return { status: "ready", storeDir: join(h.f.worktree, "backlog"), present };
     };
     h.deps.cleanupTaskHistory = () => { present = false; return { status: "cleaned", storeDir: join(h.f.worktree, "backlog") }; };
-    const refusal = new Error("remote hook refuses deletion");
-    h.cleanup.removeUpstream = async () => { throw refusal; };
+    const refusal = new Error("late runtime removal refuses");
+    h.cleanup.removeRuntime = async () => { throw refusal; };
     await assert.rejects(finalizeTaskEpisodeCleanup("PRIMECLAW-10.38", h.episodeHead, "merged", h.f.ctx, h.deps), (error) => {
       assert.equal(error, refusal);
       const failure = error.providerTaskObservation.cleanupFailure;
-      assert.equal(failure.stage, "upstream-removal");
+      assert.equal(failure.stage, "runtime-removal");
       assert.deepEqual(failure.taskHistory, unavailable
         ? { availability: "unavailable", error: "task history readback failed" }
         : { status: "ready", storeDir: join(h.f.worktree, "backlog"), present: false });
-      assert.equal(error.providerTaskObservation.resources.runtime, undefined);
-      assert.ok(error.providerTaskObservation.resources.upstream);
+      assert.ok(error.providerTaskObservation.resources.runtime);
+      assert.equal(error.providerTaskObservation.resources.upstream, undefined);
       return true;
     });
     assert.deepEqual(h.record, original);
@@ -4588,11 +4588,11 @@ test("cleanup resolves a changed route only for the exact durable idle Episode",
     ["duplicate current route", [rootRow, { ...foreignRow, activeSessionId: "current-route" }]],
   ]) await t.test(label, async () => {
     rows = invalidRows;
-    await assert.rejects(adapter.removeRuntime(f.record), /Prime Agent session identity|untracked saved-session file|explicit descendant without its recorded root/);
+    await assert.rejects(adapter.removeRuntime(f.record, "retain"), /Prime Agent session identity|untracked saved-session file|explicit descendant without its recorded root/);
   });
   await t.test("current route resolves to foreign state", async () => {
     rows = [rootRow, foreignRow]; stateOverride = { ...foreignRow, activeSessionId: "current-route" };
-    await assert.rejects(adapter.removeRuntime(f.record), /changed Prime Agent session identity/);
+    await assert.rejects(adapter.removeRuntime(f.record, "retain"), /changed Prime Agent session identity/);
     stateOverride = undefined;
   });
   for (const [field, value] of [["isSessionActive", true], ["isStreaming", true],
@@ -4600,14 +4600,14 @@ test("cleanup resolves a changed route only for the exact durable idle Episode",
     await t.test(`changed route retains idle proof: ${field}=${value}`, async () => {
       rows = [{ ...rootRow, [field]: value }, foreignRow];
       assert.equal((await adapter.inspect(f.record)).runtime.idle, false);
-      await assert.rejects(adapter.removeRuntime(f.record), /exact idle runtime/);
+      await assert.rejects(adapter.removeRuntime(f.record, "retain"), /exact idle runtime/);
     });
   }
   assert.deepEqual(mutations, []);
   assert.equal(readFileSync(sessionFile, "utf8"), "episode\n");
   rows = [rootRow, foreignRow]; stateCalls.length = 0;
   assert.equal((await adapter.inspect(f.record)).runtime.idle, true);
-  await adapter.removeRuntime(f.record);
+  await adapter.removeRuntime(f.record, "retain");
   assert.deepEqual(new Set(stateCalls), new Set(["current-route"]));
   assert.deepEqual(mutations, [["kill", "current-route"], ["delete", sessionFile]]);
   assert.deepEqual(rows, [foreignRow]);
@@ -4658,10 +4658,10 @@ test("production local cleanup adapter proves exact idle runtime, worktree, and 
   assert.equal(snapshot.runtime.cwd, worktree);
   assert.equal(snapshot.worktree.head, terminalHead);
   assert.equal(snapshot.branch.head, terminalHead);
-  await assert.rejects(adapter.removeRuntime(record), /synthetic uncertain delete/);
+  await assert.rejects(adapter.removeRuntime(record, "retain"), /synthetic uncertain delete/);
   snapshot = await adapter.inspect(record);
   assert.equal(snapshot.runtime.idle, true);
-  await adapter.removeRuntime(record);
+  await adapter.removeRuntime(record, "retain");
   snapshot = await adapter.inspect(record);
   assert.equal(snapshot.runtime, undefined);
   assert.ok(snapshot.worktree); assert.ok(snapshot.branch);
@@ -4816,7 +4816,7 @@ test("production cleanup adapter removes ID-only and path-only descendants witho
   const record = parseEpisodeOwnership({ version: 2, status: "active", operationId: "op", engine: "local", ownerSessionId: "owner", taskId: "PRIMECLAW-1", taskPath: "backlog/tasks/task.md", baseRef: base, createdAt: "x", updatedAt: "x", worktree, branch: "episode-descendants", head: base, episodeId: "episode", episodeSessionFile: sessionFile, episodeActiveSessionId: "route" });
   const adapter = new CliTaskEpisodeCleanupAdapter(root, base, { sessions });
   assert.equal((await adapter.inspect(record)).runtime.idle, true);
-  await adapter.removeRuntime(record);
+  await adapter.removeRuntime(record, "retain");
   assert.equal((await adapter.inspect(record)).runtime, undefined);
   assert.deepEqual(calls.filter(([kind]) => kind === "kill"), [["kill", "child-route"], ["kill", "route"]]);
   const deleted = calls.filter(([kind]) => kind === "delete").map(([, path]) => path);
@@ -4861,10 +4861,10 @@ test("production cleanup adapter removes nested descendants deepest-first and re
   };
   const record = parseEpisodeOwnership({ version: 2, status: "active", operationId: "op", engine: "local", ownerSessionId: "owner", taskId: "PRIMECLAW-1", taskPath: "backlog/tasks/task.md", baseRef: base, createdAt: "x", updatedAt: "x", worktree, branch: "episode-nested", head: base, episodeId: "episode", episodeSessionFile: sessionFile, episodeActiveSessionId: "route" });
   const adapter = new CliTaskEpisodeCleanupAdapter(root, base, { sessions });
-  await assert.rejects(adapter.removeRuntime(record), /synthetic child deletion failure/);
+  await assert.rejects(adapter.removeRuntime(record, "retain"), /synthetic child deletion failure/);
   assert.equal(existsSync(grandchildFile), false); assert.equal(existsSync(childFile), true); assert.equal(existsSync(sessionFile), true);
   assert.equal((await adapter.inspect(record)).runtime.idle, true);
-  await adapter.removeRuntime(record);
+  await adapter.removeRuntime(record, "retain");
   assert.equal((await adapter.inspect(record)).runtime, undefined);
   assert.deepEqual(calls.filter(([kind]) => kind === "delete").map(([, path]) => path), [grandchildFile, childFile, childFile, sessionFile]);
 });
@@ -4899,18 +4899,18 @@ test("production cleanup adapter blocks busy, foreign, and ambiguous descendants
   await t.test("busy descendant", async () => {
     rows = [rootRow, { ...childRow, isStreaming: true }];
     assert.equal((await adapter.inspect(record)).runtime.idle, false);
-    await assert.rejects(adapter.removeRuntime(record), /exact idle runtime/);
+    await assert.rejects(adapter.removeRuntime(record, "retain"), /exact idle runtime/);
   });
   for (const flag of ["hasActiveHeartbeat", "hasRegisteredHeartbeat", "hasRegisteredCronJob"]) {
     await t.test(`routed root preserves list-reported ${flag}`, async () => {
       rows = [{ ...rootRow, [flag]: true }, childRow];
       assert.equal((await adapter.inspect(record)).runtime.idle, false);
-      await assert.rejects(adapter.removeRuntime(record), /exact idle runtime/);
+      await assert.rejects(adapter.removeRuntime(record, "retain"), /exact idle runtime/);
     });
     await t.test(`routed descendant preserves list-reported ${flag}`, async () => {
       rows = [rootRow, { ...childRow, activeSessionId: "child-route", [flag]: true }];
       assert.equal((await adapter.inspect(record)).runtime.idle, false);
-      await assert.rejects(adapter.removeRuntime(record), /exact idle runtime/);
+      await assert.rejects(adapter.removeRuntime(record, "retain"), /exact idle runtime/);
     });
   }
   await t.test("foreign same-worktree live runtime", async () => {
@@ -4938,27 +4938,26 @@ test("production cleanup adapter blocks busy, foreign, and ambiguous descendants
     await t.test(`owned descendant without idle proof: ${field}=${value}`, async () => {
       rows = [rootRow, { ...childRow, [field]: value }];
       assert.equal((await adapter.inspect(record)).runtime.idle, false);
-      await assert.rejects(adapter.removeRuntime(record), /Episode has not completed its work/);
+      await assert.rejects(adapter.removeRuntime(record, "retain"), /Episode has not completed its work/);
     });
   }
   await t.test("active root blocks before mutation", async () => {
     rows = [{ ...rootRow, isSessionActive: true }, childRow];
-    await assert.rejects(adapter.removeRuntime(record), /Episode has not completed its work/);
+    await assert.rejects(adapter.removeRuntime(record, "retain"), /Episode has not completed its work/);
   });
   await t.test("duplicate explicit child identity blocks before mutation", async () => {
     rows = [rootRow, childRow, { ...childRow, sessionFile: foreignFile }];
-    await assert.rejects(adapter.removeRuntime(record), /foreign or duplicate Prime Agent session identity/);
+    await assert.rejects(adapter.removeRuntime(record, "retain"), /foreign or duplicate Prime Agent session identity/);
   });
-  await t.test("path-only descendant identity is revalidated immediately before deletion", async () => {
+  await t.test("path-only descendant route must resolve to the same identity before deletion", async () => {
     rows = [rootRow, { ...childRow, parentSessionId: undefined }];
-    let listCalls = 0;
-    listOverride = (listed) => {
-      listCalls += 1;
-      return listCalls === 4
-        ? listed.map((row) => row.sessionId === "child" ? { ...row, activeSessionId: "late-route" } : row)
-        : listed;
-    };
-    await assert.rejects(adapter.removeRuntime(record), /changed or busy Prime Agent session/);
+    listOverride = (listed) => listed.map((row) => row.sessionId === "child"
+      ? { ...row, activeSessionId: "late-route" } : row);
+    const state = sessions.getState;
+    sessions.getState = async (id) => id === "late-route"
+      ? { ...childRow, activeSessionId: id, sessionFile: foreignFile } : state(id);
+    await assert.rejects(adapter.removeRuntime(record, "retain"), /changed Prime Agent session identity/);
+    sessions.getState = state;
     listOverride = undefined;
   });
   assert.deepEqual(mutations, []);
@@ -5053,7 +5052,7 @@ function productionOrcaCleanupFixture(t, removal = "success", removeLocalBranch 
 test("production Orca cleanup adapter nonforce-removes only an exact verified-clean terminal-bearing worktree", async (t) => {
   const { root, worktree, head, record, adapter, calls } = productionOrcaCleanupFixture(t);
   assert.ok((await adapter.inspect(record)).runtime);
-  await adapter.removeRuntime(record);
+  await adapter.removeRuntime(record, "retain");
   await adapter.removeUpstream(record);
   const mutations = () => calls.filter((args) => (args[0] === "worktree" && args[1] === "rm") || (args[0] === "terminal" && args[1] === "close"));
   writeFileSync(join(worktree, "dirty.txt"), "must survive refusal\n");
@@ -5106,7 +5105,7 @@ function orcaCleanupFinalization(f, upstreamDisposition) {
     taskResolver: () => taskSelection({ root }, { taskId: record.taskId, status: "Done",
       taskPathRelative: record.taskPath, taskPath: join(root, record.taskPath) }),
   };
-  return { owners, foreign, finalize: () => finalizeTaskEpisodeCleanup(record.taskId, head, "merged", ctx, deps) };
+  return { owners, foreign, deps, ctx, finalize: () => finalizeTaskEpisodeCleanup(record.taskId, head, "merged", ctx, deps) };
 }
 
 test("production Orca cleanup preserves delete-then-nonzero as a failure with fresh observations", async (t) => {
@@ -5880,4 +5879,225 @@ test("registered cleanup schema passes the explicit upstream disposition and doe
     assert.doesNotMatch(result.content[0].text, /resources removed and ownership closed/);
   }
   assert.deepEqual(seen, [undefined, "retain", "verify-absent"]);
+});
+
+
+// Exercise the finalizer with real disposable Git refs/worktrees and the
+// production adapter; Orca and daemon commands remain local fixtures.
+function trackCleanupLoss(f, h) {
+  const effects = [];
+  for (const method of ["kill", "deleteSaved"]) {
+    const original = f.sessions[method].bind(f.sessions);
+    f.sessions[method] = async (...args) => { effects.push(method); return original(...args); };
+  }
+  const run = f.runner.run.bind(f.runner);
+  f.runner.run = (command, args, options) => {
+    if (command === "git" && args[0] === "push") effects.push("push");
+    return run(command, args, options);
+  };
+  // Bind the existing independent-history seam without creating a second store.
+  f.record.provider = "backlog";
+  f.record.providerRevision = "e".repeat(40);
+  f.record.taskEvidence = { task: { id: f.record.taskId, path: f.record.taskPath, status: "In Progress" } };
+  writeEpisodeOwnership(f.root, f.record);
+  h.deps.observeTaskHistory = () => ({ status: "ready", storeDir: join(f.root, "backlog"), head: "f".repeat(40) });
+  let present = true;
+  h.deps.inspectTaskHistory = () => ({ status: "ready", storeDir: join(f.worktree, "backlog"), present });
+  h.deps.cleanupTaskHistory = () => { effects.push("task-clone"); present = false; return { status: "cleaned", storeDir: join(f.worktree, "backlog") }; };
+  return { effects, historyPresent: () => present };
+}
+
+test("known removability blockers preserve task history, runtime and refs before upstream action", async (t) => {
+  for (const scenario of ["lock", "dirt", "ignored-submodule-dirt", "foreign-terminal", "attachment", "busy-descendant", "queue", "scheduler", "identity", "ref-drift"]) {
+    await t.test(scenario, async (t) => {
+      const f = productionOrcaCleanupFixture(t, "success", false);
+      const h = orcaCleanupFinalization(f), loss = trackCleanupLoss(f, h);
+      if (scenario === "lock") execFileSync("git", ["-C", f.root, "worktree", "lock", "--reason", "fixture", f.worktree]);
+      if (scenario === "dirt") writeFileSync(join(f.worktree, "untracked.txt"), "preserve\n");
+      if (scenario === "ignored-submodule-dirt") {
+        execFileSync("git", ["-C", f.worktree, "config", "submodule.fixture-module.ignore", "all"]);
+        writeFileSync(join(f.worktree, "fixture-module", "data.txt"), "dirty\n");
+      }
+      if (["attachment", "queue", "scheduler"].includes(scenario)) {
+        const state = f.sessions.getState.bind(f.sessions);
+        f.sessions.getState = async (...args) => ({ ...await state(...args),
+          ...(scenario === "attachment" ? { directAttachedClients: 1 } : {}),
+          ...(scenario === "queue" ? { sessionActions: { queuedCount: 1, steering: [], followUps: ["pending"] } } : {}),
+          ...(scenario === "scheduler" ? { hasRegisteredCronJob: true } : {}) });
+      }
+      if (scenario === "busy-descendant") {
+        const file = join(f.root, "child.jsonl"); writeFileSync(file, "{}\n");
+        const list = f.sessions.list.bind(f.sessions);
+        f.sessions.list = async () => [...await list(), { sessionId: "child", sessionFile: file,
+          parentSessionId: f.record.episodeId, isSessionActive: true, sessionActions: { queuedCount: 0, steering: [], followUps: [] } }];
+      }
+      if (["foreign-terminal", "identity"].includes(scenario)) {
+        const run = f.runner.run.bind(f.runner);
+        f.runner.run = (command, args, options) => {
+          const result = run(command, args, options);
+          if (command === "orca" && ((scenario === "foreign-terminal" && args[0] === "terminal")
+            || (scenario === "identity" && args[0] === "worktree" && args[1] === "show"))) {
+            const body = JSON.parse(result.stdout);
+            if (scenario === "foreign-terminal") body.result.terminals.push({ handle: "foreign", worktreeId: "wt" });
+            else body.result.worktree.identity.key = "foreign";
+            return { ...result, stdout: JSON.stringify(body) };
+          }
+          return result;
+        };
+      }
+      if (scenario === "ref-drift") execFileSync("git", ["--git-dir", f.upstream.remotePath, "update-ref", f.upstream.ref, f.record.baseRef]);
+      const owners = h.owners();
+      await assert.rejects(h.finalize(), /locked|dirty|idle runtime|foreign|changed/);
+      assert.deepEqual(h.owners(), owners);
+      assert.deepEqual(loss.effects, []);
+      assert.equal(loss.historyPresent(), true);
+      assert.ok(existsSync(f.record.episodeSessionFile));
+      assert.ok(existsSync(f.worktree));
+      assert.equal(f.calls.some((args) => args[1] === "rm"), false);
+    });
+  }
+});
+
+test("upstream policy refusal precedes task clone and runtime loss; both explicit recoveries use the same binding", async (t) => {
+  for (const disposition of ["retain", "verify-absent"]) await t.test(disposition, async (t) => {
+    const f = productionOrcaCleanupFixture(t, "success", false, disposition);
+    const h = orcaCleanupFinalization(f), loss = trackCleanupLoss(f, h), owners = h.owners();
+    const hook = join(f.root, ".git", "hooks", "pre-push");
+    writeFileSync(hook, "#!/bin/sh\necho fixture-policy-refuses-deletion >&2\nexit 1\n", { mode: 0o755 });
+    await assert.rejects(h.finalize(), (error) => {
+      assert.match(error.message, /fixture-policy-refuses-deletion/);
+      const o = error.providerTaskObservation;
+      assert.equal(o.cleanupFailure.stage, "upstream-removal");
+      assert.ok(o.resources.runtime); assert.ok(o.resources.upstream);
+      assert.equal(o.cleanupFailure.taskHistory.present, true);
+      return true;
+    });
+    assert.deepEqual(h.owners(), owners);
+    assert.deepEqual(loss.effects, ["push"]);
+    assert.equal(loss.historyPresent(), true); assert.ok(existsSync(f.record.episodeSessionFile));
+    if (disposition === "verify-absent") execFileSync("git", ["--git-dir", f.upstream.remotePath, "update-ref", "-d", f.upstream.ref]);
+    h.deps.upstreamDisposition = disposition;
+    // A new public invocation constructs a fresh adapter, using native config.
+    h.deps.cleanup = new CliTaskEpisodeCleanupAdapter(f.root, f.head, { runner: f.runner, sessions: f.sessions });
+    const result = await h.finalize();
+    assert.deepEqual(result.branchDispositions, { local: "absent", upstream: disposition === "retain" ? "retained" : "absent" });
+    assert.equal(result.resourcesRemoved, disposition !== "retain");
+    assert.deepEqual(loss.effects, ["push", "task-clone", "kill", "deleteSaved"]);
+    assert.deepEqual(h.owners(), { "foreign-owner": h.foreign });
+  });
+});
+
+test("late nonforced refusal reports actual loss and a fresh same-binding invocation skips removed runtime and upstream", async (t) => {
+  const f = productionOrcaCleanupFixture(t, "success", false);
+  const h = orcaCleanupFinalization(f), loss = trackCleanupLoss(f, h), owners = h.owners();
+  const run = f.runner.run.bind(f.runner); let refuse = true;
+  f.runner.run = (command, args, options) => command === "orca" && args[1] === "rm" && refuse
+    ? { status: 1, stdout: JSON.stringify({ ok: false, error: { message: "late native refusal" } }), stderr: "" }
+    : run(command, args, options);
+  await assert.rejects(h.finalize(), (error) => {
+    assert.match(error.message, /late native refusal/);
+    const o = error.providerTaskObservation;
+    assert.equal(o.cleanupFailure.stage, "worktree-removal");
+    assert.equal(o.resources.runtime, undefined); assert.equal(o.resources.upstream, undefined);
+    assert.ok(o.resources.worktree); assert.ok(o.resources.branch);
+    assert.equal(o.cleanupFailure.taskHistory.present, false);
+    return true;
+  });
+  assert.deepEqual(h.owners(), owners);
+  assert.deepEqual(loss.effects, ["push", "task-clone", "kill", "deleteSaved"]);
+  assert.equal(existsSync(f.record.episodeSessionFile), false);
+  refuse = false;
+  h.deps.cleanup = new CliTaskEpisodeCleanupAdapter(f.root, f.head, { runner: f.runner, sessions: f.sessions });
+  // The native history helper treats proven absence idempotently as well.
+  h.deps.cleanupTaskHistory = () => { assert.equal(loss.historyPresent(), false); return { status: "cleaned", storeDir: join(f.worktree, "backlog") }; };
+  const result = await h.finalize();
+  assert.equal(result.resourcesRemoved, true);
+  assert.deepEqual(loss.effects, ["push", "task-clone", "kill", "deleteSaved"]);
+  assert.deepEqual(h.owners(), { "foreign-owner": h.foreign });
+});
+
+test("runtime mutation boundary rechecks worktree locks, foreign terminals and ref drift before saved-record loss", async (t) => {
+  for (const scenario of ["lock", "foreign-terminal", "ref-drift"]) await t.test(scenario, async (t) => {
+    const f = productionOrcaCleanupFixture(t, "success", false);
+    await f.adapter.removeUpstream(f.record);
+    let mutated = false;
+    const list = f.sessions.list.bind(f.sessions), run = f.runner.run.bind(f.runner);
+    f.sessions.list = async () => {
+      if (!mutated) {
+        mutated = true;
+        if (scenario === "lock") execFileSync("git", ["-C", f.root, "worktree", "lock", f.worktree]);
+        if (scenario === "ref-drift") execFileSync("git", ["--git-dir", f.upstream.remotePath, "update-ref", f.upstream.ref, f.record.baseRef]);
+      }
+      return list();
+    };
+    f.runner.run = (command, args, options) => {
+      const result = run(command, args, options);
+      if (mutated && scenario === "foreign-terminal" && command === "orca" && args[0] === "terminal") {
+        const body = JSON.parse(result.stdout); body.result.terminals.push({ handle: "foreign", worktreeId: "wt" });
+        return { ...result, stdout: JSON.stringify(body) };
+      }
+      return result;
+    };
+    const mutations = [];
+    f.sessions.kill = async () => { mutations.push("kill"); };
+    f.sessions.deleteSaved = async () => { mutations.push("delete"); };
+    await assert.rejects(f.adapter.removeRuntime(f.record), /locked|foreign|changed/);
+    assert.deepEqual(mutations, []); assert.ok(existsSync(f.record.episodeSessionFile));
+  });
+});
+
+
+test("runtime retirement rejects presence/absence disposition drift before root or descendant deletion", async (t) => {
+  for (const disposition of ["retain", "verify-absent"]) for (const boundary of ["after-clone", "descendant", "root"]) {
+    await t.test(`${disposition}, ${boundary}`, async (t) => {
+      const f = productionOrcaCleanupFixture(t, "success", false, disposition);
+      if (disposition === "verify-absent") execFileSync("git", ["--git-dir", f.upstream.remotePath, "update-ref", "-d", f.upstream.ref]);
+      const h = orcaCleanupFinalization(f, disposition), loss = trackCleanupLoss(f, h), owners = h.owners();
+      const drift = () => execFileSync("git", ["--git-dir", f.upstream.remotePath, "update-ref",
+        ...(disposition === "retain" ? ["-d", f.upstream.ref] : [f.upstream.ref, f.head])]);
+      if (boundary === "after-clone") {
+        const clean = h.deps.cleanupTaskHistory;
+        h.deps.cleanupTaskHistory = (...args) => { const result = clean(...args); drift(); return result; };
+      } else {
+        // Arm at the runtime entry. Flip the disposition after its first
+        // inspection, during session-tree planning, before any deletion.
+        const list = f.sessions.list.bind(f.sessions), state = f.sessions.getState.bind(f.sessions);
+        let armed = false, inspected = false;
+        const runtime = f.adapter.removeRuntime.bind(f.adapter);
+        f.adapter.removeRuntime = async (...args) => { armed = true; return runtime(...args); };
+        f.sessions.getState = async (...args) => { const result = await state(...args); if (armed) inspected = true; return result; };
+        const child = boundary === "descendant" ? { sessionId: "child", sessionFile: join(f.root, "runtime-child.jsonl"),
+          parentSessionId: f.record.episodeId, isSessionActive: false, isStreaming: false, isCompacting: false,
+          sessionActions: { queuedCount: 0, steering: [], followUps: [] } } : undefined;
+        if (child) writeFileSync(child.sessionFile, "{}\n");
+        f.sessions.list = async () => {
+          if (armed && inspected) { drift(); inspected = false; armed = false; }
+          return [...await list(), ...(child ? [child] : [])];
+        };
+      }
+      await assert.rejects(h.finalize(), (error) => {
+        assert.match(error.message, /retained upstream|upstream absence/);
+        assert.equal(error.providerTaskObservation.cleanupFailure.stage, "runtime-removal");
+        assert.ok(error.providerTaskObservation.resources.runtime);
+        return true;
+      });
+      assert.deepEqual(loss.effects, ["task-clone"]);
+      assert.ok(existsSync(f.record.episodeSessionFile));
+      assert.deepEqual(h.owners(), owners);
+    });
+  }
+});
+
+test("Git-local populated submodules refuse before upstream, clone or saved-record loss without forcing or deinitializing", async (t) => {
+  const f = productionOrcaCleanupFixture(t, "success", false);
+  // Use the same native clean initialized module, but select the supported
+  // Git-local removal path instead of assuming Orca has Git's limitation.
+  f.record.engine = "local";
+  const h = orcaCleanupFinalization(f), loss = trackCleanupLoss(f, h), owners = h.owners();
+  await assert.rejects(h.finalize(), /populated submodules.*nonforced Git-local/);
+  assert.deepEqual(loss.effects, []); assert.equal(loss.historyPresent(), true);
+  assert.ok(existsSync(f.record.episodeSessionFile));
+  assert.equal(readFileSync(join(f.worktree, "fixture-module", "data.txt"), "utf8"), "fixture\n");
+  assert.deepEqual(h.owners(), owners);
+  assert.deepEqual(f.calls, [], "Git-local path must not invoke Orca");
 });

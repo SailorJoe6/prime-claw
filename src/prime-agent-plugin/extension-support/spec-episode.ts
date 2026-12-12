@@ -350,7 +350,7 @@ export type TaskEpisodeCleanupSnapshot = {
 };
 export interface TaskEpisodeCleanupAdapter {
   inspect(record: TaskEpisodeOwnershipRecord): Promise<TaskEpisodeCleanupSnapshot>;
-  removeRuntime(record: TaskEpisodeOwnershipRecord): Promise<void>;
+  removeRuntime(record: TaskEpisodeOwnershipRecord, disposition?: TaskEpisodeUpstreamDisposition): Promise<void>;
   removeUpstream(record: TaskEpisodeOwnershipRecord, disposition?: TaskEpisodeUpstreamDisposition): Promise<void>;
   removeWorktree(record: TaskEpisodeOwnershipRecord, disposition?: TaskEpisodeUpstreamDisposition): Promise<void>;
   removeBranch(record: TaskEpisodeOwnershipRecord, disposition?: TaskEpisodeUpstreamDisposition): Promise<void>;
@@ -413,14 +413,15 @@ export class CliGitAdapter implements GitAdapter {
   repositoryRoot(cwd: string): string { return realpathSync(this.runner(cwd, ["rev-parse", "--show-toplevel"])); }
   head(repo: string): string { return this.runner(repo, ["rev-parse", "HEAD"]); }
   branch(worktree: string): string { return this.runner(worktree, ["symbolic-ref", "--short", "HEAD"]); }
-  worktrees(repo: string): Array<{ path: string; branch?: string }> {
+  worktrees(repo: string): Array<{ path: string; branch?: string; locked?: boolean }> {
     const output = this.runner(repo, ["worktree", "list", "--porcelain"]);
     if (!output) return [];
     return output.split("\n\n").map((block) => {
       const lines = block.split("\n");
       const path = lines.find((line) => line.startsWith("worktree "))?.slice(9) ?? "";
       const branchRef = lines.find((line) => line.startsWith("branch "))?.slice(7);
-      return { path: resolve(path), branch: branchRef?.replace(/^refs\/heads\//, "") };
+      return { path: resolve(path), branch: branchRef?.replace(/^refs\/heads\//, ""),
+        ...(lines.some((line) => line === "locked" || line.startsWith("locked ")) ? { locked: true } : {}) };
     }).filter((entry) => entry.path !== "");
   }
   createWorktree(repo: string, branch: string, worktree: string, baseRef: string): void {
@@ -3179,39 +3180,44 @@ export async function finalizeTaskEpisodeCleanup(
   try {
     verifyDisposition(snapshot);
     stage = "task-history-inspection";
-    // Remove only the exact nested clone; the owner applies terminal/publication
-    // policy to its native observations before requesting resource removal.
-    if (isPublishedBacklogTaskEpisodeOwnership(record) && snapshot.worktree) {
-      const historyInput = {
-        primaryRoot: projectRoot, targetWorktree: record.worktree!,
-        runner,
-      };
+    // Inspect before any destructive action. Native cleanup inspects again at
+    // removal; these available checks are not an atomic preflight or rollback.
+    const historyInput = isPublishedBacklogTaskEpisodeOwnership(record) && snapshot.worktree
+      ? { primaryRoot: projectRoot, targetWorktree: record.worktree!, runner } : undefined;
+    if (historyInput) {
       const inspected = (dependencies.inspectTaskHistory ?? inspectEpisodeTaskHistoryStore)(historyInput);
       if (inspected.status === "refused") {
         throw new Error(`Task Episode cleanup refuses nested task history before parent-resource removal: ${inspected.code}: ${inspected.detail}`);
       }
-      stage = "task-history-removal";
-      const cleaned = (dependencies.cleanupTaskHistory ?? cleanupEpisodeTaskHistoryStore)(historyInput);
-      if (cleaned.status === "refused") {
-        throw new Error(`Task Episode cleanup could not remove proven nested task history before parent-resource removal: ${cleaned.code}: ${cleaned.detail}`);
-      }
     }
-
-    if (snapshot.runtime) {
-      stage = "runtime-removal";
-      await dependencies.cleanup.removeRuntime(record);
-      snapshot = await inspect();
-      if (snapshot.runtime) throw new Error("Task Episode cleanup runtime removal was not verified exactly");
-    }
-    // Explicit recovery never sends another deletion push. The adapter freshly
-    // verifies the requested ref state before each local retirement operation.
+    // This is the requested upstream action, not a probe. A refused deletion
+    // must not first cost the task clone or the exact idle runtime/saved records.
     if (snapshot.upstream && disposition === "delete") {
       stage = "upstream-removal";
       await dependencies.cleanup.removeUpstream(record, disposition);
       snapshot = await inspect();
-      if (snapshot.runtime || snapshot.upstream) {
+      if (snapshot.upstream) {
         throw new Error("Task Episode cleanup upstream removal was not verified exactly");
       }
+    }
+    if (historyInput) {
+      stage = "task-history-removal";
+      snapshot = await inspect();
+      verifyDisposition(snapshot);
+      if (disposition === "delete" && snapshot.upstream) {
+        throw new Error("Task Episode cleanup requires upstream absence before nested task-history removal");
+      }
+      const cleaned = (dependencies.cleanupTaskHistory ?? cleanupEpisodeTaskHistoryStore)(historyInput);
+      if (cleaned.status === "refused") {
+        throw new Error(`Task Episode cleanup could not remove proven nested task history before parent-resource removal: ${cleaned.code}: ${cleaned.detail}`);
+      }
+      snapshot = await inspect();
+    }
+    if (snapshot.runtime) {
+      stage = "runtime-removal";
+      await dependencies.cleanup.removeRuntime(record, disposition);
+      snapshot = await inspect();
+      if (snapshot.runtime) throw new Error("Task Episode cleanup runtime removal was not verified exactly");
     }
     if (snapshot.worktree) {
       stage = "worktree-removal";

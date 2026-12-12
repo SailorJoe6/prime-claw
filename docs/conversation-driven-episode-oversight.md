@@ -722,8 +722,19 @@ observes the resource absent.
 The owner must inspect the reported partial state and uncertainty before any
 separately authorized continuation. The upstream choices described above do not
 add an automatic external-CLI fallback, rollback, or an atomic-preflight guarantee.
-Early-check/reordering improvements remain unfinished in the PRIMECLAW-76 candidate. Do not rerun historical live finalizers to
-test it; use disposable fixtures.
+The candidate checks known Git registration/lock/dirt (including configured
+ignored submodule dirt), Orca identity/terminals, exact session-tree idleness,
+and ref identity before destructive cleanup. Git-local removal also refuses
+populated submodules that native nonforced Git removal cannot retire; this
+restriction is not inferred for Orca hosts. Nested history inspection precedes
+the selected upstream action and readback; task-clone and runtime/saved-record
+removal follow it. Runtime removal rechecks resource facts and the requested
+upstream disposition before descendant and root retirement. A deletion refusal therefore preserves the clone and
+runtime unless an earlier independent effect already removed them. Later native
+refusals can still leave partial effects: inspect fresh evidence and continue
+only the same binding, skipping proven absence without recreating resources.
+This is not a prediction of every Orca blocker or a rollback guarantee. Do not
+rerun historical live finalizers to test it; use disposable fixtures.
 
 ## Active Episode continuity during a confirmed provider switch
 

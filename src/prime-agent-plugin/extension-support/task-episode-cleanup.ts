@@ -267,7 +267,11 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
     if (gitWorktrees.some((entry) => entry.branch === record.branch && !samePath(entry.path, record.worktree!))) {
       throw new Error("Task Episode cleanup found the Episode branch in another worktree");
     }
-    const gitWorktree = gitWorktrees.find((entry) => samePath(entry.path, record.worktree!));
+    const matchingWorktrees = gitWorktrees.filter((entry) => samePath(entry.path, record.worktree!));
+    if (matchingWorktrees.length > 1 || matchingWorktrees[0]?.locked) {
+      throw new Error("Task Episode cleanup refuses a locked or ambiguously registered worktree");
+    }
+    const gitWorktree = matchingWorktrees[0];
     const orcaWorktree = record.engine === "orca" ? this.orcaWorktree(record) : null;
     if (gitWorktree && record.engine === "orca" && !orcaWorktree) {
       throw new Error("Task Episode cleanup found the owned Git worktree missing from Orca");
@@ -282,6 +286,15 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
     const worktreePresent = Boolean(gitWorktree || orcaWorktree || existsSync(record.worktree));
     if (worktreePresent && !gitWorktree) {
       throw new Error("Task Episode cleanup found an unmanaged or partially removed worktree");
+    }
+    if (gitWorktree && record.engine !== "orca") {
+      // Native nonforced Git removal refuses populated submodules. This is a
+      // known local blocker, not an assumption about Orca host behavior.
+      const modules = this.runner.run("git", ["submodule", "status"], { cwd: record.worktree, allowFailure: true });
+      if (modules.status !== 0) throw new Error("Task Episode cleanup cannot inspect local worktree submodules");
+      if (modules.stdout.split(/\r?\n/).some((line) => line !== "" && !line.startsWith("-"))) {
+        throw new Error("Task Episode cleanup refuses populated submodules before nonforced Git-local worktree removal");
+      }
     }
     const worktreeHead = gitWorktree ? this.git.head(record.worktree) : undefined;
     if (orcaWorktree && orcaWorktree.head !== worktreeHead) {
@@ -339,15 +352,24 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
     };
   }
 
-  async removeRuntime(record: TaskEpisodeOwnershipRecord): Promise<void> {
+  private async removableRuntime(record: TaskEpisodeOwnershipRecord, disposition: TaskEpisodeUpstreamDisposition): Promise<void> {
     const before = await this.inspect(record);
+    this.verifyUpstreamDisposition(before, disposition);
+    if (before.worktree && (!before.worktree.clean || before.worktree.branch !== record.branch)) {
+      throw new Error("Task Episode cleanup runtime removal requires an exact clean worktree if present");
+    }
     if (!before.runtime || !before.runtime.idle) throw new Error("The Episode has not completed its work: cleanup requires the exact idle runtime and descendants");
+  }
+
+  async removeRuntime(record: TaskEpisodeOwnershipRecord, disposition: TaskEpisodeUpstreamDisposition = "delete"): Promise<void> {
+    await this.removableRuntime(record, disposition);
     const initial = await this.sessionTree(record, await this.sessions.list());
     if (!initial || !initial.idle) throw new Error("Task Episode cleanup runtime changed before removal");
     const plannedDescendants = [...initial.descendants].sort((left, right) =>
       right.depth - left.depth || left.summary.sessionFile!.localeCompare(right.summary.sessionFile!),
     );
     for (const planned of plannedDescendants) {
+      await this.removableRuntime(record, disposition);
       const fresh = await this.sessionTree(record, await this.sessions.list());
       if (!fresh || !fresh.idle) throw new Error("Task Episode cleanup session tree changed or became busy during removal");
       const current = fresh.descendants.find((node) => node.summary.sessionId === planned.summary.sessionId
@@ -355,6 +377,7 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
       if (!current) continue;
       await this.removeSession(current.summary);
     }
+    await this.removableRuntime(record, disposition);
     const beforeRoot = await this.sessionTree(record, await this.sessions.list());
     if (!beforeRoot || !beforeRoot.idle || beforeRoot.descendants.length !== 0) {
       throw new Error("Task Episode cleanup found changed descendants before parent runtime removal");
@@ -434,8 +457,9 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
       this.verifyUpstreamDisposition(before, disposition);
       return;
     }
-    if (before.runtime || (before.worktree && (!before.worktree.clean || before.worktree.branch !== record.branch))) {
-      throw new Error("Task Episode cleanup upstream removal requires runtime absence and an exact clean worktree if present");
+    if ((before.runtime && !before.runtime.idle)
+      || (before.worktree && (!before.worktree.clean || before.worktree.branch !== record.branch))) {
+      throw new Error("Task Episode cleanup upstream removal requires an exact idle runtime and clean worktree if present");
     }
     const upstream = this.resolvedUpstream;
     if (!upstream) return;
