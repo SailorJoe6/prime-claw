@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T18:38:00Z'
+updated_date: '2026-12-12T18:39:00Z'
 labels: []
 dependencies: []
 references:
@@ -67,7 +67,7 @@ Validate with disposable guarded-remote, Orca, and session fixtures only. Never 
 <!-- AC:BEGIN -->
 - [x] #1 A disposable upstream-deletion push refusal reports the original error and stage, the actual partial cleanup, and what remains or is unknown. Preserve the observed Pi example without making recovery depend on Pi, GitHub, or hook-specific parsing.
 - [x] #2 After an upstream deletion refusal, prove both owner choices for the same exact merged, published Done Episode: verify the upstream branch is deliberately retained at its expected head, or verify it is absent after separate authorized removal. Resume without another deletion push or recreating removed resources. Use nonforced Orca worktree removal without delete-branch; verify and report the local and upstream branch dispositions separately and close ownership only after verified cleanup. Unknown or drifted refs must not be treated as resolved.
-- [ ] #3 Available known-removability checks run before avoidable task-clone/runtime/saved-record loss. Disposable cases prove ref drift, foreign terminals, attachments, busy/current work, or changed exact identity refuse before that loss, while all existing owner/operation/task/head/integration/publication/quiescent-descendant guards remain effective. No atomic preflight or rollback is claimed.
+- [x] #3 Available known-removability checks run before avoidable task-clone/runtime/saved-record loss. Disposable cases prove ref drift, foreign terminals, attachments, busy/current work, or changed exact identity refuse before that loss, while all existing owner/operation/task/head/integration/publication/quiescent-descendant guards remain effective. No atomic preflight or rollback is claimed.
 - [x] #4 A disposable late-refusal/partial-state case truthfully reports actual effects and remaining resources, retains ownership on incomplete retirement, and supports safe continuation of the same exact observed binding without recreating sessions/resources or introducing a progress-store/receipt framework. Missing evidence is not reported as absence.
 - [x] #5 Tests and editable owner guidance cover both recovery outcomes after a blocked upstream deletion, protected identity/liveness/ref-drift cases, and honest partial continuation. PAPI-64 saved-session-confirmation repair and real unproved-client/foreign-PTY identity gaps remain separate; no live historical cleanup, global installed edit, activation, restart, or release is performed.
 <!-- AC:END -->
@@ -138,6 +138,8 @@ Initial Docker regression results: new six-case Orca/Git-local native-submodule/
 Corrected sequential Docker regressions: Episode suite PASS, including negative-control boundary test; reviewed-plan 68/69 with only unchanged baseline guidance-description assertion at tests/reviewed_plan_extension.test.mjs:755. No remaining AC3 scenario failures. Evidence .test-results/primeclaw76-submodules/regressions-rerun.log; .test-results/20261212T183216Z-80903-3c04c782/tier1/manifest.json records broader run failed for that baseline. Final tier1 probe follows sequentially; candidate not yet published or accepted.
 
 Final sequential scripts/test-tier1.sh --probe PASS for AC3 correction. Evidence .test-results/primeclaw76-submodules/probe.log and .test-results/20261212T183657Z-82702-d253b93a/tier1/manifest.json: checks passed, network absent, teardown verified, manifest published. Corrected Episode suite and negative control PASS; reviewed-plan remains 68/69 only unchanged baseline description mismatch. Preparing one separate bounded code commit; no merge, lifecycle status change, global activation or live cleanup.
+
+AC3 correction published as ade0565f62aea7e97da830c8237aabb8c1e48cbd. Final evidence and limits recorded in Final Summary. Exact direct origin head verified, code checkout clean; stop for owning Conversation review.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -152,4 +154,9 @@ Original owner/operation/durable Episode/branch/base preserved. Primary main at 
 Next boundary: owner reviews exact published candidate and native task evidence. No merge, release, global install/activation, restart/UAT or live historical cleanup occurred. PAPI-64 confirmation repair and genuine unproved-client/foreign-PTY identity gaps remain separate.
 
 Owner review supersedes the preceding complete-candidate claim: AC3 is reopened. Known Git-backed local Mac Orca submodule/admin-modules refusal is not checked early, and the force-backed fixture masks it. Candidate 1ac31627 is NOT accepted as complete. Targeted same-binding revision and Docker validation remain; task stays In Progress. Prior passing fixture/static evidence is not proof of the missing supported-path behavior.
+
+Corrected AC3 reviewable candidate published: ade0565f62aea7e97da830c8237aabb8c1e48cbd, origin/JLanders/prime-claw-primeclaw-76-episode-4b1645c2 directly verified; pull --rebase up to date and push succeeded. Task remains In Progress pending owning Conversation review; previous owner rejection of 1ac31627 is addressed by this candidate, not retroactively overridden.
+Narrow correction: exact locally registered Git-backed worktrees, including local Git-backed Orca and Git-local, inspect indexed gitlinks for checked-out .git and the exact worktree's own Git admin modules store before upstream/clone/runtime loss. No deinit/force workaround or all-Orca-host claim. Module-free success fixtures now execute actual nonforced Git worktree removal; separate six-case matrix covers both engines, clean checkout, ignored dirt and own-admin store with absent checkout, proving native refusal and preserved refs/history/runtime/ownership. Cleanup-order docs corrected to upstream action/readback before task-clone/runtime removal.
+Validation: corrected sequential Docker Episode regression suite and old-greeting-boundary negative control PASS; reviewed-plan68/69 with only unchanged previously reproduced baseline description assertion at tests/reviewed_plan_extension.test.mjs:755. Logs .test-results/primeclaw76-submodules/regressions-rerun.log; broader fixture .test-results/20261212T183216Z-80903-3c04c782/tier1/manifest.json. Final scripts/test-tier1.sh --probe PASS, .test-results/primeclaw76-submodules/probe.log and .test-results/20261212T183657Z-82702-d253b93a/tier1/manifest.json, network absent and teardown verified. Initial setup-only failure is recorded and corrected, not counted as refusal evidence. Independent inherited-provider static review identified that setup issue and found no other scoped code/docs defect; review was static only. No live native Orca behavior or every-host equivalence claimed.
+Same owner/operation/durable session/worktree/branch/original base/integration target preserved. No status mutation, merge/release/global installation/activation/restart/UAT, live historical cleanup, PAPI-64 repair, or new store/framework. Next boundary: owner reviews this exact corrected candidate and native task evidence. Stop here.
 <!-- SECTION:FINAL_SUMMARY:END -->
