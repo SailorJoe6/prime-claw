@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T17:12:00Z'
+updated_date: '2026-12-12T17:14:00Z'
 labels: []
 dependencies: []
 references:
@@ -197,4 +197,6 @@ Owner-accepted continuation checkpoint: Joe's standing completion authority supe
 Slice 2 repair checkpoint: both shipped discovery skills now allow one native In Design outcome ticket at a meaningful planning-support discovery checkpoint before material product questions are resolved. They search/reuse the same outcome, preserve unfinished specification/open questions and exact task/provider/owner safeguards, exclude pure questions/standalone exploration, and do not authorize planning/implementation. New two-case static regression failed before the repair and now passes. Existing native authoring Docker sequence is extended for unfinished discovery plus scripted ordinary/Episode native plan/notes rereads in fresh CLI processes, with task-only history and unrelated index preservation. This is native persistence coverage, not model adherence or role enforcement.
 
 Validation is running: Docker tier1 probe, extended native authoring sequence, and existing exact-source native cross-worktree compaction/continuation proof. Static authoring+placement selection is 43 passed/3 failed/3 deselected; the three failures reproduce on unchanged b9f2fc48 (two spec-it-out comma-wording assertions, one old builder-customization assertion), with no baseline repairs. Read-only inspection found no existing model-backed disposable candidate surface: Docker test networks are disabled and no host credentials are mounted. The secure OpenShell route requires separately authorized accepted deployment and is not an available pre-merge candidate path. Do not claim offline/scripted evidence proves tracking/exclusion/follow-up/decomposition decisions; actual candidate model adherence remains unproven. Next: inspect finished evidence, update docs/native plan, publish the bounded repair and report limits for owner review.
+
+Validation checkpoint: final-source Docker tier1 probe passed (.test-results/20261212T171041Z-41623-e758d6a2/tier1), verified teardown. Focused static authoring/shared-policy selection passed 12 tests. Standalone exact-source native observation fixture failed before candidate actions because GitHub clone certificate verification failed; no TLS bypass or unrelated repair. Using the existing tier1 native-compaction suite as the bounded alternative; it and the extended native authoring sequence remain running. docs/backlog.md records the repair, exact evidence and model-adherence limits.
 <!-- SECTION:NOTES:END -->
