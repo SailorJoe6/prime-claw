@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T17:30:00Z'
+updated_date: '2026-12-12T17:37:00Z'
 labels: []
 dependencies: []
 references:
@@ -102,4 +102,6 @@ Read-only inherited-provider subagent review found no scoped code defect and one
 Remaining approved work: explicit upstream-retention/separate-removal choice and exact-ref verification; early known-removability checks/reordering; nonforced Orca removal and branch dispositions; associated owner guidance and regressions. PAPI-64 confirmation repair and real foreign/unproved identities remain separate. This is a partial reporting slice, not the full task candidate or activation. Next boundary: owning Conversation reviews this exact commit and selects the next in-scope slice. Merge/release/global installation/restart/UAT/live historical cleanup require their separate authority; none performed.
 
 Slice 2 begins from the owner-accepted reporting commit 4e57b7dd. Add explicit delete (default), retain-at-expected-head, and verify-absent upstream disposition through the existing tool/finalizer/adapter. Keep semantic terminal eligibility and gh/glab authorization in editable guidance. Include nonforced Orca worktree separation because retention must not rely on forced/provider branch retirement. Early-check/reordering work remains separate unless needed for this bounded slice. Use disposable Docker validation only; no live cleanup or activation.
+
+Slice 2 validation checkpoint (code still unpublished): first Docker regression run found expected-schema/forced-removal test assumptions plus one malformed unbound fixture; those test-only expectations/fixtures were corrected. Rerun: Episode regression suite PASS (including existing negative-control boundary test); reviewed-plan suite 68/69 PASS, with only the previously reproduced baseline guidance-description mismatch (now line 755 after the schema assertion update). Logs: .test-results/primeclaw76-upstream/regressions.log and regressions-rerun.log; rerun fixture evidence .test-results/20261212T173125Z-54095-685c95e6/tier1/manifest.json. Read-only inherited-provider review found no concrete scoped code defect; no tests/probes/edits were delegated to it. Final scripts/test-tier1.sh --probe is running sequentially after regressions. Early known-removability/reordering remains unfinished; no full-task completion, global activation, or live cleanup claimed.
 <!-- SECTION:NOTES:END -->
