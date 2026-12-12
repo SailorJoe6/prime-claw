@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T16:44:00Z'
+updated_date: '2026-12-12T16:47:00Z'
 labels: []
 dependencies: []
 references:
@@ -151,4 +151,6 @@ The reported regression concerns Prime Claw’s experienced tracking coverage an
 
 <!-- SECTION:NOTES:BEGIN -->
 Planning checkpoint (2026-12-12): Joe completed the policy interview and requested planning only. Approved decisions are now preserved above; original researcher evidence remains historical. Reviewed current native task, source discovery/continuation guidance and independent task-store topology. Personal-brain fork-maintenance record supplies historical context only, not proof of present versions or causation. No code changed, implementation started, tests run, or Episode allocated. Next: operator reviews the plan.
+
+Execution slice 1 (2026-12-12): exact owned Episode and independent published ticket verified. Implement shared native work-tracking policy in the existing global implement-task skill, with read-only discovery pointers from the role kernel and existing workflows. This avoids a new asset and remains reachable with customized prepare overrides. Reconcile builder guidance and requirements; add focused regressions and run Docker candidate validation. Remaining after this slice: representative model-behavior/continuity validation and any accepted findings. No global activation/restart or lifecycle changes. The accepted host backlog 1.55.3 is used (docs/backlog.md records activation); primary deps binary is an older 1.53.0 fallback and this linked worktree has no built submodule.
 <!-- SECTION:NOTES:END -->
