@@ -3,10 +3,10 @@ id: PRIMECLAW-83
 title: >-
   Prime Claw: reduced work-tracking coverage and progress visibility after
   replacing Beads with Backlog.md
-status: In Planning
+status: In Progress
 assignee: []
-created_date: '2026-12-11 20:07'
-updated_date: '2026-12-12 16:38'
+created_date: 2026-12-11 20:07
+updated_date: '2026-12-12T16:44:00Z'
 labels: []
 dependencies: []
 references:
