@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T17:10:00Z'
+updated_date: '2026-12-12T17:12:00Z'
 labels: []
 dependencies: []
 references:
@@ -193,4 +193,8 @@ Slice 1 validation complete with qualifications: final tier-1 probe passed at .t
 Slice 1 published for Conversation review: code 902658ba42d3c81deff2fe71065818dd81c1961e on JLanders/prime-claw-primeclaw-83-episode-0c53a484, pushed non-force and verified by direct remote ref; git pull --rebase reports already up to date and code worktree/index are clean. Code commit contains only the 11 intended guidance/docs/test files; independent ticket history remains separate. Current plan/notes/docs describe remaining model-behavior validation and baseline test failures; task remains In Progress with no AC checked. No merge, lifecycle promotion, allocation, cleanup or live activation occurred. Review this guidance slice before choosing the next bounded validation slice.
 
 Owner-accepted continuation checkpoint: Joe's standing completion authority supersedes historical planning-only wording. Accepted Astra discovery-ticket timing contradiction and its bounded repair are recorded in the current plan above. Handoff verified the exact referenced native observation, owner/session/worktree/provider binding, full committed previous/current ticket and diff, meaningful In Progress plan, and published clean code 902658ba42d3c81deff2fe71065818dd81c1961e. No implementation is performed in this handoff turn. Next execute continues the same task/Episode with the narrow discovery checkpoint repair and representative behavioral validation; no extra assignment/replay or global activation.
+
+Slice 2 repair checkpoint: both shipped discovery skills now allow one native In Design outcome ticket at a meaningful planning-support discovery checkpoint before material product questions are resolved. They search/reuse the same outcome, preserve unfinished specification/open questions and exact task/provider/owner safeguards, exclude pure questions/standalone exploration, and do not authorize planning/implementation. New two-case static regression failed before the repair and now passes. Existing native authoring Docker sequence is extended for unfinished discovery plus scripted ordinary/Episode native plan/notes rereads in fresh CLI processes, with task-only history and unrelated index preservation. This is native persistence coverage, not model adherence or role enforcement.
+
+Validation is running: Docker tier1 probe, extended native authoring sequence, and existing exact-source native cross-worktree compaction/continuation proof. Static authoring+placement selection is 43 passed/3 failed/3 deselected; the three failures reproduce on unchanged b9f2fc48 (two spec-it-out comma-wording assertions, one old builder-customization assertion), with no baseline repairs. Read-only inspection found no existing model-backed disposable candidate surface: Docker test networks are disabled and no host credentials are mounted. The secure OpenShell route requires separately authorized accepted deployment and is not an available pre-merge candidate path. Do not claim offline/scripted evidence proves tracking/exclusion/follow-up/decomposition decisions; actual candidate model adherence remains unproven. Next: inspect finished evidence, update docs/native plan, publish the bounded repair and report limits for owner review.
 <!-- SECTION:NOTES:END -->
