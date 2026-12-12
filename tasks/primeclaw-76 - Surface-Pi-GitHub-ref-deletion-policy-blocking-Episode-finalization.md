@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T18:27:00Z'
+updated_date: '2026-12-12T18:28:00Z'
 labels: []
 dependencies: []
 references:
@@ -128,6 +128,8 @@ AC3 correction underway: inspect the exact locally registered Git worktree for c
 Refusal fixtures now cover clean checkout, ignored submodule dirt and own admin modules with checkout absent, on locally registered Orca and Git-local routes. Each proves actual native nonforced Git refusal and preserved refs/history/runtime/ownership. Success Orca fixture has no initialized module and executes git worktree remove without --force. Disposable fixture setup does not deinitialize modules during cleanup.
 
 Corrected cleanup-order documentation: upstream action/readback before clone/runtime loss; documented local Git-backed submodule/admin blockers without all-host guarantees. Validation pending.
+
+Adjusted existing ignored-submodule-dirt refusal assertion for the new earlier native-submodule blocker message. Initial Docker run is still independent evidence; no pass claimed before results.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
