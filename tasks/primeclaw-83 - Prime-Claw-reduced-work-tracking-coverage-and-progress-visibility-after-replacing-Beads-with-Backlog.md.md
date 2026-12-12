@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T16:56:00Z'
+updated_date: '2026-12-12T16:59:00Z'
 labels: []
 dependencies: []
 references:
@@ -17,6 +17,8 @@ references:
   - src/prime-agent-plugin/skills/implement-task/SKILL.md
   - src/prime-agent-plugin/workflows/handoff.md
   - .agents/skills/backlog/SKILL.md
+  - docs/backlog.md
+documentation:
   - docs/backlog.md
 modified_files:
   - tests/test_implementation_placement.py
@@ -173,4 +175,6 @@ Guidance checkpoint: shared Native work tracking policy and existing workflow po
 Docker checkpoint: scripts/test-tier1.sh --probe passed (exit 0), using the verified documented source selector. Evidence: .test-results/20261212T165017Z-29530-6bbe7022/tier1; immutable image, offline plugin apply/check and RPC discovery passed, exact teardown verified. Focused Docker regressions and final read-only guidance check remain running; no source or global activation has occurred.
 
 Final read-only guidance review found one in-scope contradiction: prepare claimed goals-and-heartbeats was its only required read while adding shared tracking guidance. Removed that obsolete claim and updated its existing regression assertion. Final focused static run: 17 passed, 1 container test skipped. Re-running tier-1 probe for the final source generation; focused Docker suites still running.
+
+Slice 1 validation complete with qualifications: final tier-1 probe passed at .test-results/20261212T165310Z-31426-63e0527b/tier1 (setup.log + manifest.json record offline checks, RPC discovery and verified teardown). Focused Docker selection at .test-results/20261212T165120Z-30175-b8908490/tier1: 4 passed (test_apply_copies_the_complete_allowlist_and_check_accepts_it, test_final_role_reconciler_matrix[preserve], test_project_initialization_node_suite, test_handoff_chain_node_suite), 2 failed (test_template_review_node_suite: private-exclude assertion; test_supported_task_content_edits_leave_status_and_unrelated_work_unchanged: missing json import). Both reproduce on a disposable git-archive starting-tree fixture b9f2fc48: tmp/baseline/.test-results/20261212T165548Z-32757-e412b0af/tier1 and tmp/baseline-docker.log. Wider static run remains 33 passed/9 skipped/4 failures, all baseline-reproduced; focused final static 17 passed/1 skipped. Exact commands: TIER1_ENV_FILE=<documented verified-source selector> scripts/test-tier1.sh --probe; tmp/test-venv/bin/python -m pytest tests/test_implementation_placement.py tests/test_role_kernel.py tests/test_execute_skill.py tests/test_project_initialization.py::test_prepare_is_repository_generic_progressive_discovery -q; TIER1_ENV_FILE=<same selector> tmp/test-venv/bin/python -m pytest -q -m container tests/test_prime_agent_plugin_install.py::test_apply_copies_the_complete_allowlist_and_check_accepts_it "tests/test_prime_agent_role_protocol_install.py::test_final_role_reconciler_matrix[preserve]" tests/test_project_initialization.py::test_project_initialization_node_suite tests/test_project_initialization.py::test_template_review_node_suite tests/test_execute_skill.py::test_supported_task_content_edits_leave_status_and_unrelated_work_unchanged tests/test_handoff_chain_extension.py::test_handoff_chain_node_suite. Final review fixed prepare's obsolete only-required-read claim. docs/backlog.md records evidence and limits. No baseline test repairs, live provider calls, global apply/restart, status changes or AC completion claims. Next after owner review: representative behavioral scenarios and remaining acceptance evidence; do not reimplement this guidance slice.
 <!-- SECTION:NOTES:END -->
