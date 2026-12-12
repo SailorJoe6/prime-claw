@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T18:22:00Z'
+updated_date: '2026-12-12T18:26:00Z'
 labels: []
 dependencies: []
 references:
@@ -122,6 +122,8 @@ Slice 3 final scripts/test-tier1.sh --probe PASS. Evidence .test-results/2026121
 
 Owner review of published candidate 1ac31627 / task e2433d35 requires a targeted in-scope AC3 revision before acceptance. Reporting, ref dispositions and ordering are generally accepted. Material gap: clean initialized submodules are only refused early on Git-local, while the known ordinary Git-backed local Mac Orca nonforced path also refuses them; the current force-backed success fixture masks that supported-path blocker and can allow avoidable clone/runtime loss. Owner supplied read-only source evidence: /Users/jlanders/code/orca/orca at 4bc25c26e6925c18d440acee96522eb1917e4468 (v1.4.304), registered-local-worktree-preflight.ts:148-171 and worktree-removal-preflight.ts:70-75,90-103; installed CLI reports 1.4.304, not binary/source attestation. Native refusal also includes the linked worktree's own admin modules store remaining after deinit. Do not infer all Orca hosts/folder paths behave identically.
 Chosen next repair: detect the actual available native known blocker early on applicable Git-backed Orca and Git-local routes, including own linked-worktree admin modules where relevant, before clone/runtime/saved records/refs are removed. Use narrow existing mechanics, no force, deinit, native Orca changes or generic preflight framework. Separate refusal fixtures from successful truly NONFORCED removal fixtures and use disposable real Git evidence with truthful route/version bounds. Correct stale docs/conversation-driven-episode-oversight.md around line655 that still says runtime then upstream; selected upstream action/readback must come first. AC3 reopened and prior complete-candidate summary qualified pending this revision and Docker regressions/tier1 probe. Known unrelated baseline description assertion stays separate. Preserve same owner/operation/session/worktree/branch/base/host and status In Progress. No implementation in this handoff; existing canonical transport alone owns execute. No live historical cleanup, merge/release/global activation/PAPI64 repair/new state store or rollback promise.
+
+AC3 correction underway: inspect the exact locally registered Git worktree for checked-out index gitlinks and its own Git admin modules directory, including Git-backed local Orca. This does not claim all remote/folder Orca routes share the refusal. No force/deinit workaround.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
