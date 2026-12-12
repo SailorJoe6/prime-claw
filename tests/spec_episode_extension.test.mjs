@@ -4980,7 +4980,7 @@ test("production cleanup adapter fails closed when a saved-session file is missi
 });
 
 
-function productionOrcaCleanupFixture(t, removal = "success", removeLocalBranch = true, upstreamDisposition = "delete") {
+function productionOrcaCleanupFixture(t, removal = "success", removeLocalBranch = true, upstreamDisposition = "delete", withSubmodule = false) {
   const root = mkdtempSync(join(tmpdir(), "prime-claw-cleanup-orca-"));
   execFileSync("git", ["init", "-q", "-b", "main", root]);
   execFileSync("git", ["-C", root, "config", "user.name", "Fixture"]); execFileSync("git", ["-C", root, "config", "user.email", "fixture@example.test"]);
@@ -4988,13 +4988,15 @@ function productionOrcaCleanupFixture(t, removal = "success", removeLocalBranch 
   const base = execFileSync("git", ["-C", root, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   const worktree = join(dirname(root), `${root.split("/").pop()}-wt`); execFileSync("git", ["-C", root, "worktree", "add", "-q", "-b", "episode-orca", worktree, base]);
   writeFileSync(join(worktree, "episode.txt"), "head\n"); execFileSync("git", ["-C", worktree, "add", "."]); execFileSync("git", ["-C", worktree, "commit", "-qm", "episode"]);
-  const submodule = mkdtempSync(join(tmpdir(), "prime-claw-cleanup-submodule-"));
-  t.after(() => rmSync(submodule, { recursive: true, force: true }));
-  execFileSync("git", ["init", "-q", submodule]);
-  execFileSync("git", ["-C", submodule, "config", "user.name", "Fixture"]); execFileSync("git", ["-C", submodule, "config", "user.email", "fixture@example.test"]);
-  writeFileSync(join(submodule, "data.txt"), "fixture\n"); execFileSync("git", ["-C", submodule, "add", "."]); execFileSync("git", ["-C", submodule, "commit", "-qm", "submodule"]);
-  execFileSync("git", ["-C", worktree, "-c", "protocol.file.allow=always", "submodule", "add", "-q", submodule, "fixture-module"]);
-  execFileSync("git", ["-C", worktree, "commit", "-qm", "initialized submodule"]);
+  if (withSubmodule) {
+    const submodule = mkdtempSync(join(tmpdir(), "prime-claw-cleanup-submodule-"));
+    t.after(() => rmSync(submodule, { recursive: true, force: true }));
+    execFileSync("git", ["init", "-q", submodule]);
+    execFileSync("git", ["-C", submodule, "config", "user.name", "Fixture"]); execFileSync("git", ["-C", submodule, "config", "user.email", "fixture@example.test"]);
+    writeFileSync(join(submodule, "data.txt"), "fixture\n"); execFileSync("git", ["-C", submodule, "add", "."]); execFileSync("git", ["-C", submodule, "commit", "-qm", "submodule"]);
+    execFileSync("git", ["-C", worktree, "-c", "protocol.file.allow=always", "submodule", "add", "-q", submodule, "fixture-module"]);
+    execFileSync("git", ["-C", worktree, "commit", "-qm", "initialized submodule"]);
+  }
   const head = execFileSync("git", ["-C", worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   const upstream = configureCleanupUpstream(root, "episode-orca");
   t.after(() => {
@@ -5036,7 +5038,7 @@ function productionOrcaCleanupFixture(t, removal = "success", removeLocalBranch 
       assert.equal(args.includes("--force"), false); assert.equal(args.includes("--delete-branch"), false); assert.ok(args.includes("--json"));
       assert.equal(execFileSync("git", ["-C", root, "ls-remote", "--refs", "--", "delivery", "refs/heads/episode-orca"], { encoding: "utf8" }).trim(), upstreamDisposition === "retain" ? `${head}\trefs/heads/episode-orca` : "");
       if (["present", "foreign", "changed", "observation-error"].includes(removal)) return failed();
-      execFileSync("git", ["-C", root, "worktree", "remove", "--force", "--", worktree]);
+      execFileSync("git", ["-C", root, "worktree", "remove", "--", worktree]);
       if (removeLocalBranch) execFileSync("git", ["-C", root, "branch", "-D", "episode-orca"]);
       terminalPresent = false;
       worktreePresent = removal === "partial";
@@ -5060,16 +5062,6 @@ test("production Orca cleanup adapter nonforce-removes only an exact verified-cl
   assert.deepEqual(mutations(), []);
   assert.equal(existsSync(join(worktree, "dirty.txt")), true);
   unlinkSync(join(worktree, "dirty.txt"));
-  execFileSync("git", ["-C", worktree, "config", "submodule.fixture-module.ignore", "all"]);
-  const submoduleData = join(worktree, "fixture-module", "data.txt");
-  writeFileSync(submoduleData, "ignored dirty submodule must survive\n");
-  assert.equal(execFileSync("git", ["-C", worktree, "status", "--porcelain", "--untracked-files=all"], { encoding: "utf8" }).trim(), "", "fixture hides submodule drift from default Git status");
-  assert.equal((await adapter.inspect(record)).worktree.clean, false);
-  await assert.rejects(adapter.removeWorktree(record), /clean worktree|dirty/i);
-  assert.deepEqual(mutations(), []);
-  assert.equal(readFileSync(submoduleData, "utf8"), "ignored dirty submodule must survive\n");
-  writeFileSync(submoduleData, "fixture\n");
-  execFileSync("git", ["-C", worktree, "config", "--unset", "submodule.fixture-module.ignore"]);
   await assert.rejects(adapter.removeWorktree({ ...record, worktreeIdentity: "foreign-identity" }), /(?:foreign|changed).*worktree/i);
   assert.deepEqual(mutations(), []);
   assert.equal(existsSync(worktree), true);
@@ -5910,7 +5902,7 @@ function trackCleanupLoss(f, h) {
 test("known removability blockers preserve task history, runtime and refs before upstream action", async (t) => {
   for (const scenario of ["lock", "dirt", "ignored-submodule-dirt", "foreign-terminal", "attachment", "busy-descendant", "queue", "scheduler", "identity", "ref-drift"]) {
     await t.test(scenario, async (t) => {
-      const f = productionOrcaCleanupFixture(t, "success", false);
+      const f = productionOrcaCleanupFixture(t, "success", false, "delete", scenario === "ignored-submodule-dirt");
       const h = orcaCleanupFinalization(f), loss = trackCleanupLoss(f, h);
       if (scenario === "lock") execFileSync("git", ["-C", f.root, "worktree", "lock", "--reason", "fixture", f.worktree]);
       if (scenario === "dirt") writeFileSync(join(f.worktree, "untracked.txt"), "preserve\n");
@@ -5947,7 +5939,7 @@ test("known removability blockers preserve task history, runtime and refs before
       }
       if (scenario === "ref-drift") execFileSync("git", ["--git-dir", f.upstream.remotePath, "update-ref", f.upstream.ref, f.record.baseRef]);
       const owners = h.owners();
-      await assert.rejects(h.finalize(), /locked|dirty|idle runtime|foreign|changed/);
+      await assert.rejects(h.finalize(), /locked|dirty|idle runtime|foreign|changed|populated submodules/);
       assert.deepEqual(h.owners(), owners);
       assert.deepEqual(loss.effects, []);
       assert.equal(loss.historyPresent(), true);
@@ -6088,16 +6080,38 @@ test("runtime retirement rejects presence/absence disposition drift before root 
   }
 });
 
-test("Git-local populated submodules refuse before upstream, clone or saved-record loss without forcing or deinitializing", async (t) => {
-  const f = productionOrcaCleanupFixture(t, "success", false);
-  // Use the same native clean initialized module, but select the supported
-  // Git-local removal path instead of assuming Orca has Git's limitation.
-  f.record.engine = "local";
-  const h = orcaCleanupFinalization(f), loss = trackCleanupLoss(f, h), owners = h.owners();
-  await assert.rejects(h.finalize(), /populated submodules.*nonforced Git-local/);
-  assert.deepEqual(loss.effects, []); assert.equal(loss.historyPresent(), true);
-  assert.ok(existsSync(f.record.episodeSessionFile));
-  assert.equal(readFileSync(join(f.worktree, "fixture-module", "data.txt"), "utf8"), "fixture\n");
-  assert.deepEqual(h.owners(), owners);
-  assert.deepEqual(f.calls, [], "Git-local path must not invoke Orca");
+test("locally registered Git-backed Orca and Git-local submodule blockers refuse before any loss", async (t) => {
+  for (const engine of ["orca", "local"]) {
+    for (const state of ["clean-checkout", "ignored-dirt", "own-admin-modules"]) {
+      await t.test(`${engine}: ${state}`, async (t) => {
+        const f = productionOrcaCleanupFixture(t, "success", false, "delete", true);
+        f.record.engine = engine;
+        const modulePath = join(f.worktree, "fixture-module");
+        const admin = execFileSync("git", ["-C", f.worktree, "rev-parse", "--absolute-git-dir"], { encoding: "utf8" }).trim();
+        assert.ok(existsSync(join(admin, "modules")), "own linked-worktree store, not primary/shared modules");
+        if (state === "ignored-dirt") {
+          execFileSync("git", ["-C", f.worktree, "config", "submodule.fixture-module.ignore", "all"]);
+          writeFileSync(join(modulePath, "data.txt"), "hidden dirt\n");
+        }
+        if (state === "own-admin-modules") {
+          // Disposable setup only: model a checkout already absent while the
+          // worktree's own modules store remains. Cleanup must not remove it.
+          rmSync(modulePath, { recursive: true, force: true }); mkdirSync(modulePath);
+          assert.equal(existsSync(join(modulePath, ".git")), false);
+        }
+        assert.equal(execFileSync("git", ["-C", f.worktree, "status", "--porcelain"], { encoding: "utf8" }).trim(), "");
+        assert.throws(() => execFileSync("git", ["-C", f.root, "worktree", "remove", "--", f.worktree], { stdio: "pipe" }),
+          /submodules|Command failed/, "real native nonforced removal refuses; no success mock bypass");
+        const h = orcaCleanupFinalization(f), loss = trackCleanupLoss(f, h), owners = h.owners();
+        await assert.rejects(h.finalize(), /populated submodules or own admin modules.*nonforced local Git-backed/);
+        assert.deepEqual(loss.effects, []); assert.equal(loss.historyPresent(), true);
+        assert.ok(existsSync(f.record.episodeSessionFile)); assert.ok(existsSync(join(admin, "modules")));
+        assert.equal(execFileSync("git", ["-C", f.root, "rev-parse", "refs/heads/episode-orca"], { encoding: "utf8" }).trim(), f.head);
+        assert.equal(execFileSync("git", ["-C", f.root, "ls-remote", "--refs", "delivery", "refs/heads/episode-orca"], { encoding: "utf8" }).trim(), `${f.head}\trefs/heads/episode-orca`);
+        assert.deepEqual(h.owners(), owners);
+        assert.equal(f.calls.some((args) => args[1] === "rm" || args[1] === "close"), false);
+        if (engine === "local") assert.deepEqual(f.calls, [], "Git-local path must not invoke Orca");
+      });
+    }
+  }
 });

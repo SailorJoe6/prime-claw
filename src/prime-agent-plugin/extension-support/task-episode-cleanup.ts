@@ -287,13 +287,20 @@ export class CliTaskEpisodeCleanupAdapter implements TaskEpisodeCleanupAdapter {
     if (worktreePresent && !gitWorktree) {
       throw new Error("Task Episode cleanup found an unmanaged or partially removed worktree");
     }
-    if (gitWorktree && record.engine !== "orca") {
-      // Native nonforced Git removal refuses populated submodules. This is a
-      // known local blocker, not an assumption about Orca host behavior.
-      const modules = this.runner.run("git", ["submodule", "status"], { cwd: record.worktree, allowFailure: true });
-      if (modules.status !== 0) throw new Error("Task Episode cleanup cannot inspect local worktree submodules");
-      if (modules.stdout.split(/\r?\n/).some((line) => line !== "" && !line.startsWith("-"))) {
-        throw new Error("Task Episode cleanup refuses populated submodules before nonforced Git-local worktree removal");
+    if (gitWorktree) {
+      // This exact path is registered in the local Git repository, including
+      // Git-backed local Orca worktrees. Do not infer remote/folder host behavior.
+      // Match native Git's known nonforced refusal: checked-out gitlinks or
+      // this linked worktree's own admin modules store, even after deinit.
+      const admin = this.runner.run("git", ["rev-parse", "--absolute-git-dir"], { cwd: record.worktree, allowFailure: true });
+      const links = this.runner.run("git", ["ls-files", "--stage", "-z"], { cwd: record.worktree, allowFailure: true });
+      if (admin.status !== 0 || !admin.stdout.trim() || links.status !== 0) {
+        throw new Error("Task Episode cleanup cannot inspect local Git worktree submodules");
+      }
+      const populated = links.stdout.split("\0").some((entry) => entry.startsWith("160000 ")
+        && existsSync(resolve(record.worktree!, entry.slice(entry.indexOf("\t") + 1), ".git")));
+      if (populated || existsSync(resolve(admin.stdout.trim(), "modules"))) {
+        throw new Error("Task Episode cleanup refuses populated submodules or own admin modules before nonforced local Git-backed worktree removal");
       }
     }
     const worktreeHead = gitWorktree ? this.git.head(record.worktree) : undefined;
