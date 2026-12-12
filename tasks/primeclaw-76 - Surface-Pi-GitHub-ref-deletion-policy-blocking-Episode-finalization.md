@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T18:09:00Z'
+updated_date: '2026-12-12T18:10:00Z'
 labels: []
 dependencies: []
 references:
@@ -18,6 +18,7 @@ references:
   - REQUIREMENTS.md
 documentation:
   - docs/project-initialization.md
+  - docs/conversation-driven-episode-oversight.md
 modified_files:
   - src/prime-agent-plugin/extension-support/spec-episode.ts
   - tests/spec_episode_extension.test.mjs
@@ -64,11 +65,11 @@ Validate with disposable guarded-remote, Orca, and session fixtures only. Never 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A disposable upstream-deletion push refusal reports the original error and stage, the actual partial cleanup, and what remains or is unknown. Preserve the observed Pi example without making recovery depend on Pi, GitHub, or hook-specific parsing.
-- [ ] #2 After an upstream deletion refusal, prove both owner choices for the same exact merged, published Done Episode: verify the upstream branch is deliberately retained at its expected head, or verify it is absent after separate authorized removal. Resume without another deletion push or recreating removed resources. Use nonforced Orca worktree removal without delete-branch; verify and report the local and upstream branch dispositions separately and close ownership only after verified cleanup. Unknown or drifted refs must not be treated as resolved.
-- [ ] #3 Available known-removability checks run before avoidable task-clone/runtime/saved-record loss. Disposable cases prove ref drift, foreign terminals, attachments, busy/current work, or changed exact identity refuse before that loss, while all existing owner/operation/task/head/integration/publication/quiescent-descendant guards remain effective. No atomic preflight or rollback is claimed.
-- [ ] #4 A disposable late-refusal/partial-state case truthfully reports actual effects and remaining resources, retains ownership on incomplete retirement, and supports safe continuation of the same exact observed binding without recreating sessions/resources or introducing a progress-store/receipt framework. Missing evidence is not reported as absence.
-- [ ] #5 Tests and editable owner guidance cover both recovery outcomes after a blocked upstream deletion, protected identity/liveness/ref-drift cases, and honest partial continuation. PAPI-64 saved-session-confirmation repair and real unproved-client/foreign-PTY identity gaps remain separate; no live historical cleanup, global installed edit, activation, restart, or release is performed.
+- [x] #1 A disposable upstream-deletion push refusal reports the original error and stage, the actual partial cleanup, and what remains or is unknown. Preserve the observed Pi example without making recovery depend on Pi, GitHub, or hook-specific parsing.
+- [x] #2 After an upstream deletion refusal, prove both owner choices for the same exact merged, published Done Episode: verify the upstream branch is deliberately retained at its expected head, or verify it is absent after separate authorized removal. Resume without another deletion push or recreating removed resources. Use nonforced Orca worktree removal without delete-branch; verify and report the local and upstream branch dispositions separately and close ownership only after verified cleanup. Unknown or drifted refs must not be treated as resolved.
+- [x] #3 Available known-removability checks run before avoidable task-clone/runtime/saved-record loss. Disposable cases prove ref drift, foreign terminals, attachments, busy/current work, or changed exact identity refuse before that loss, while all existing owner/operation/task/head/integration/publication/quiescent-descendant guards remain effective. No atomic preflight or rollback is claimed.
+- [x] #4 A disposable late-refusal/partial-state case truthfully reports actual effects and remaining resources, retains ownership on incomplete retirement, and supports safe continuation of the same exact observed binding without recreating sessions/resources or introducing a progress-store/receipt framework. Missing evidence is not reported as absence.
+- [x] #5 Tests and editable owner guidance cover both recovery outcomes after a blocked upstream deletion, protected identity/liveness/ref-drift cases, and honest partial continuation. PAPI-64 saved-session-confirmation repair and real unproved-client/foreign-PTY identity gaps remain separate; no live historical cleanup, global installed edit, activation, restart, or release is performed.
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -117,3 +118,15 @@ Slice 3 final regression run: Episode Node suite PASS, including the old-greetin
 
 Slice 3 final scripts/test-tier1.sh --probe PASS. Evidence .test-results/20261212T180746Z-70831-7cc7eff2/tier1/manifest.json and .test-results/primeclaw76-ordering/probe.log: offline probe checks passed, network absent, teardown verified, manifest published. Sequential Docker regression run passed the Episode suite and negative control; reviewed-plan 68/69 with only the unchanged known baseline prose assertion. Corrected slice passed independent read-only openai-codex/gpt-6.2-astra static follow-up review, no material new defect found. Candidate source publication follows as one separate code commit. No live Orca/historical finalization, merge, release, user-global install/activation, restart or UAT performed; task remains In Progress.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Reviewable PRIMECLAW-76 candidate published through Slice 3; status remains In Progress for owning Conversation review.
+Code: 1ac31627be2443bee6924fc922695a60c8438a6b on JLanders/prime-claw-primeclaw-76-episode-4b1645c2; origin head directly verified, pull --rebase up to date, push succeeded.
+Cumulative changes: original refusal/stage plus fresh partial and unavailable observations; explicit delete/retain/verify-absent upstream dispositions and independent local retirement; nonforced Orca removal without delete-branch; known-removability checks before avoidable loss, upstream action/readback before clone/runtime removal, and resource/disposition rechecks before descendant/root retirement. Git-local populated submodules refuse early instead of requiring force. No progress store, reconciliation classifier, rollback/atomic-preflight claim or automatic external CLI fallback.
+Docker validation: Episode regression bridge and old-greeting-boundary negative control PASS; reviewed-plan 68/69 with only unchanged reproduced baseline description assertion at tests/reviewed_plan_extension.test.mjs:755. Logs .test-results/primeclaw76-ordering/regressions-final.log. Final tier1 probe PASS: .test-results/20261212T180746Z-70831-7cc7eff2/tier1/manifest.json; network absent and teardown verified. Disposable native Git remotes/hooks/worktrees and production adapter + Orca/daemon fixtures cover early blockers, both refusal recovery choices, exact presence/absence/OID drift, late refusal and fresh same-binding continuation without resource recreation. AC checks record this candidate evidence, not live activation or owner acceptance.
+Independent read-only openai-codex/gpt-6.2-astra follow-up found no material new defect after correcting two concrete early-check gaps and a stale route test. Review used supported high thinking; max was refused as unsupported. No live native Orca or historical finalization tested; fixtures do not prove all host behavior.
+Original owner/operation/durable Episode/branch/base preserved. Primary main at 6fa0770df82bf52a22a222205c5dd0ead502ad9a includes PRIMECLAW-83; no base-to-main overlap in this slice's two source files and Episode test was observed. Eventual integration still needs current owner review; no silent retarget/rebase to primary main.
+Next boundary: owner reviews exact published candidate and native task evidence. No merge, release, global install/activation, restart/UAT or live historical cleanup occurred. PAPI-64 confirmation repair and genuine unproved-client/foreign-PTY identity gaps remain separate.
+<!-- SECTION:FINAL_SUMMARY:END -->
