@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Planning
 assignee: []
 created_date: '2026-11-25 13:36'
-updated_date: '2026-12-11 18:25'
+updated_date: '2026-12-12 16:15'
 labels: []
 dependencies: []
 references:
@@ -37,6 +37,10 @@ Pi’s repository exposed the issue (PAPI-8); the recovery is not Pi- or GitHub-
 - Keep actionable policy-blocked diagnosis for deletion paths. Report the exact refusal and stage, actual observed removed/remaining resources, each branch’s verified disposition, and incomplete or unavailable observations truthfully in the normal tool result. Do not claim full resource removal when refs are intentionally retained or later stages refuse.
 - A later refusal preserves ownership and every remaining resource. Continue only the same exact owner/operation/task/head binding from freshly observed partial state when safe, recognizing already absent resources without recreating sessions or resources. Preserve normal ownership lifecycle and close the unchanged owner entry only after the requested retirement is verified. Add no cleanup progress store, receipt framework, generic backup/governance framework, or forced recovery.
 
+## Confirmed recovery clarification
+
+The agent may try GitHub CLI (`gh`) or GitLab CLI (`glab`) to remove the exact configured remote branch after a rejected Git deletion push when existing authorization covers deletion and repository policy permits that route. No additional approval is required in that case; otherwise stop and ask. This is owner-guided use of supported external CLIs, not an automatic fallback inside the finalizer. After CLI deletion succeeds, independently verify exact remote-ref absence and resume finalization without another deletion push. CLI failure or uncertain delivery requires inspection, not a blind retry or a policy bypass.
+
 ## Separate defects and authority limits
 
 PAPI-64 failed at exact saved-session deletion confirmation after two descendants were removed, five remained, and the task clone was gone. That confirmation defect is separate: do not silently repair it here or assume a daemon cause. Its evidence may inform a separate small proposal for disagreeing deletion evidence and remaining exact descendants. Retain-refs mode does not resolve independent real identity gaps; P39/P78 old-identity blockers and P58/P23 unproved-client/foreign-PTY cases remain protected.
@@ -56,7 +60,7 @@ Validate with disposable guarded-remote, Orca, and session fixtures only. Never 
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-1. Extend the existing `finalize_task_episode` entry (`extensions/reviewed-plan.ts`) and finalizer (`extension-support/spec-episode.ts`) with an explicit merged-Episode recovery choice: keep the upstream ref at the expected head, or confirm it was removed separately. Leave the normal deletion request unchanged. In `task-episode-cleanup.ts`, reuse the configured fetch/push destination checks and exact `ls-remote` readback: require the expected head for retention, or a successful lookup with no matching ref for separate removal. Stop on drift, ambiguity, or lookup failure. Neither recovery choice runs a deletion push. Keep merged/published Done judgment and the branch choice in editable owner guidance. Pass the choice to the existing finalizer; do not add a decision record or code to reconcile task state, classify terminal outcomes, or revise plans. Code verifies exact resource identity and runs the chosen native operations.
+1. Extend the existing `finalize_task_episode` entry (`extensions/reviewed-plan.ts`) and finalizer (`extension-support/spec-episode.ts`) with an explicit merged-Episode recovery choice: keep the upstream ref at the expected head, or confirm it was removed separately. Leave the normal deletion request unchanged. In `task-episode-cleanup.ts`, reuse the configured fetch/push destination checks and exact `ls-remote` readback: require the expected head for retention, or a successful lookup with no matching ref for separate removal. Stop on drift, ambiguity, or lookup failure. Neither recovery choice runs a deletion push. Keep merged/published Done judgment and the branch choice in editable owner guidance. That guidance may direct the agent to use `gh` or `glab` after a rejected deletion push without asking again only when existing deletion authority and repository policy permit that route. Verify exact remote absence after success, then resume without another deletion push; do not build CLI fallback into the finalizer. Pass the choice to the existing finalizer; do not add a decision record or code to reconcile task state, classify terminal outcomes, or revise plans. Code verifies exact resource identity and runs the chosen native operations.
 
 2. Use existing inspection and nested task-history checks before avoidable deletions. Check exact ownership, integration/head, worktree identity and known blockers (such as lock or dirt), runtime tree and session activity, attachments, and foreign terminals. Use the selected host’s supported ordinary nonforced removal without `--delete-branch`. Establish support from existing public host evidence or disposable validation; if support cannot be established, stop before avoidable loss. Do not add capability discovery or probe by removing live work. Recheck at mutation boundaries; these checks do not guarantee removal or rollback.
 
