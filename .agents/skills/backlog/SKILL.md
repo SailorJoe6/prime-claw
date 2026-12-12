@@ -12,6 +12,12 @@ Until the accepted host artifact is activated, invoke the repository-built
 candidate as `deps/backlog/dist/backlog`. After activation, `backlog` is the
 same CLI on `PATH`.
 
+Read the "Native work tracking" section of
+[`implement-task`](../../../src/prime-agent-plugin/skills/implement-task/SKILL.md)
+for shared coverage, meaningful checkpoints, follow-up capture versus execution,
+and useful decomposition. Reading it does not invoke implementation. These native
+commands and the existing lifecycle/publication boundaries still apply.
+
 ## Core CLI workflow
 
 1. Inspect the unblocked task-native work queues without selecting the retained

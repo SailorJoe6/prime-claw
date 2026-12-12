@@ -3,6 +3,11 @@ name: handoff
 description: Use for Ralph's handoff phase to update durable task or plan context for the next execute pass without creating separate handoff documents.
 ---
 
+Read the "Native work tracking" section of `/skill:implement-task` for checkpoint
+and continuation guidance. Reading it does not invoke implementation. Use only
+the bound authority below; ensure it records remaining work and the next action
+before compaction, without repeating an unchanged checkpoint or starting work.
+
 ## Select the bound authority
 
 Continue the actual requested work. Carry genuine user limits and permission

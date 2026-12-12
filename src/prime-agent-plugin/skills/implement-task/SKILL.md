@@ -8,6 +8,51 @@ Read `/skill:goals-and-heartbeats` unless it is already in context. Bind the
 exact canonical task and approved scope before proceeding. Never substitute a
 task or select work beyond explicitly delegated bounds. An EXPERT stays read-only.
 
+## Native work tracking
+
+This shared policy applies to ordinary direct work, managed Episodes and
+permitted delegated work. Reading this section does not invoke implementation,
+claim a task, change status, or allocate resources. An EXPERT remains read-only.
+
+Use the project's sole selected native provider and its supported commands and
+history. Track work that is more than rudimentary: any benefit from the
+smallest planning, work that might exceed a very short coding session, or work
+that benefits from multiple small vertical slices. Exclude pure questions and
+standalone exploration; include exploration supporting planning. Search the
+native tracker and reuse an appropriate existing ticket before creating one.
+Do not select different work from a bound task or create duplicate tickets.
+If no tracker is available, report the gap for work that needs tracking; do not
+invent a parallel tracker or initialize/migrate one without authority.
+
+Keep one outcome ticket with a living plan and progress. Update native fields
+at meaningful checkpoints: completed slices, useful test results, changed plans,
+blockers and before handoff. Record what changed, evidence, remaining work and
+the next action, with enough context to continue without chat. Avoid repetitive
+activity logs. Commit coherent updates promptly and publish through the selected
+provider's native history, preserving unrelated work and the existing lifecycle
+and publication rules. On resume after compaction or in a fresh session, reread
+the current native task and relevant history; reconcile it with code and test
+facts, and do not repeat completed slices based on a stale chat summary.
+
+Freely capture discovered related or out-of-scope follow-up tickets and useful
+context without approval, using native search/reuse and relationships. Starting
+follow-up work without another approval requires that it is directly related to
+AND directly blocks the current goal. Capture is not permission for general
+scope expansion, a new implementation assignment, or consequential actions.
+Preserve safety, placement and ownership boundaries: a managed Episode reports
+a blocking follow-up to its Conversation rather than switching its bound task
+or borrowing lifecycle authority. The Conversation controls Episode disposition;
+EXPERT and read-only delegates report discoveries instead of mutating tickets.
+
+Create subtasks when separate tracking is useful, not for every implementation
+step. Decompose large tickets and delegate independent work in parallel when
+useful, with as many subagents as needed. Preserve the launching LLM provider,
+exact delegated scope and role boundaries. Workers return evidence for the
+responsible writer to reconcile into the native ticket, not a second tracker.
+Coverage, decomposition, readiness and follow-up judgments belong to the LLM,
+not a coded classifier, scheduler or approval engine. Tracking does not require
+Episode placement, formal planning for every small task, or new approval gates.
+
 ## Choose placement
 
 - Explicit placement wins. “Here”, “in this checkout”, or “on main” means

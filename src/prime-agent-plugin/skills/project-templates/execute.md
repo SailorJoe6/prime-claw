@@ -497,6 +497,14 @@ and update that legacy archive index, or move only its blocked plan pair to
 identity or claim Backlog status, completion, archival, finalization, or cleanup
 authority.
 
+## Native work tracking
+
+Apply the "Native work tracking" section of `/skill:implement-task` within the
+bound authority above. Keep meaningful slice/test/plan/blocker checkpoints in
+that authority as work proceeds, not only at the final report. Capture follow-ups
+without changing this Episode's task or lifecycle authority. Retained folder
+work keeps its active plan; this policy does not convert it to task-native mode.
+
 ## One bounded implementation slice
 
 Assuming work remains in either mode, choose one small elephant-carpaccio slice:
