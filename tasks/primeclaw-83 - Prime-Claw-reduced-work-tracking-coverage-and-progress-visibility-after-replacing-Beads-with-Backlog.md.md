@@ -28,6 +28,7 @@ modified_files:
   - REQUIREMENTS.md
   - AGENTS.md
   - .agents/skills/backlog/SKILL.md
+  - docs/backlog.md
 type: task
 ordinal: 167000
 ---
