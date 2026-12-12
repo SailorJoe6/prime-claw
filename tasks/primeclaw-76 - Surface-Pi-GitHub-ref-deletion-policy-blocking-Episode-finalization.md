@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T18:26:00Z'
+updated_date: '2026-12-12T18:27:00Z'
 labels: []
 dependencies: []
 references:
@@ -124,6 +124,8 @@ Owner review of published candidate 1ac31627 / task e2433d35 requires a targeted
 Chosen next repair: detect the actual available native known blocker early on applicable Git-backed Orca and Git-local routes, including own linked-worktree admin modules where relevant, before clone/runtime/saved records/refs are removed. Use narrow existing mechanics, no force, deinit, native Orca changes or generic preflight framework. Separate refusal fixtures from successful truly NONFORCED removal fixtures and use disposable real Git evidence with truthful route/version bounds. Correct stale docs/conversation-driven-episode-oversight.md around line655 that still says runtime then upstream; selected upstream action/readback must come first. AC3 reopened and prior complete-candidate summary qualified pending this revision and Docker regressions/tier1 probe. Known unrelated baseline description assertion stays separate. Preserve same owner/operation/session/worktree/branch/base/host and status In Progress. No implementation in this handoff; existing canonical transport alone owns execute. No live historical cleanup, merge/release/global activation/PAPI64 repair/new state store or rollback promise.
 
 AC3 correction underway: inspect the exact locally registered Git worktree for checked-out index gitlinks and its own Git admin modules directory, including Git-backed local Orca. This does not claim all remote/folder Orca routes share the refusal. No force/deinit workaround.
+
+Refusal fixtures now cover clean checkout, ignored submodule dirt and own admin modules with checkout absent, on locally registered Orca and Git-local routes. Each proves actual native nonforced Git refusal and preserved refs/history/runtime/ownership. Success Orca fixture has no initialized module and executes git worktree remove without --force. Disposable fixture setup does not deinitialize modules during cleanup.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
