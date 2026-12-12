@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T16:48:00Z'
+updated_date: '2026-12-12T16:49:00Z'
 labels: []
 dependencies: []
 references:
@@ -20,6 +20,7 @@ references:
   - docs/backlog.md
 modified_files:
   - tests/test_implementation_placement.py
+  - src/prime-agent-plugin/skills/implement-task/SKILL.md
 type: task
 ordinal: 167000
 ---
