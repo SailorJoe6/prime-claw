@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T17:06:00Z'
+updated_date: '2026-12-12T17:09:00Z'
 labels: []
 dependencies: []
 references:
@@ -18,6 +18,9 @@ references:
   - src/prime-agent-plugin/workflows/handoff.md
   - .agents/skills/backlog/SKILL.md
   - docs/backlog.md
+  - src/prime-agent-plugin/skills/project-templates/design.md
+  - src/prime-agent-plugin/skills/project-templates/spec-it-out.md
+  - tests/test_future_plan_skills.py
 documentation:
   - docs/backlog.md
 modified_files:
