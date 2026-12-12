@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T16:53:00Z'
+updated_date: '2026-12-12T16:56:00Z'
 labels: []
 dependencies: []
 references:
@@ -157,6 +157,8 @@ The reported regression concerns Prime Claw’s experienced tracking coverage an
    Extend relevant existing instruction/template and lifecycle tests rather than build a new evaluation framework or exhaustive scenario matrix. Use a small set of representative disposable Docker scenarios to cover ordinary and Episode tracking, native meaningful checkpoints, compaction/fresh-session continuation, excluded questions/standalone exploration, follow-up capture versus execution, and useful decomposition with provider inheritance. Combine cases where practical. Verify that current native plan/progress lets the agent identify remaining work without repeating a completed slice; do not claim wording assertions alone prove model adherence. Run relevant existing initialization/continuation tests where affected, and after every plugin-source change run Docker tier 1 (`scripts/test-tier1.sh --probe` or the documented container suite). Report behavioral evidence and its limits.
 
    Update relevant docs/acceptance evidence, keeping REQUIREMENTS.md canonical. Keep this native task's living plan/progress current and publish coherent task edits promptly, separately from code. No known prerequisite task is required; reconcile current source changes when implementation starts rather than blocking on an unrelated Backlog upgrade. Deliver in the fewest useful reviewable vertical slices; decompose and use as many same-provider subagents as helpful when work is independently useful or parallelizable. Stop for candidate review. Planning/review does not authorize implementation, Episode allocation, global activation/restart/UAT or merge.
+
+Slice 1 state (2026-12-12): steps 1–2 implemented as shared policy in the existing global implement-task skill, short role-kernel/workflow pointers, and builder requirements/docs alignment. Step 3: two new static regressions and updated prepare assertion pass; final Docker tier-1 probe passes. Focused Docker suite: 4 passed (exact-byte installation, role-kernel preserve, initialization, handoff), 2 failed in unchanged test surfaces (template-review private-exclude assertion; native content-edit test missing json import). Exact starting-tree Docker comparison is running to classify these failures. Remaining after slice review: representative model-behavior scenarios for coverage/exclusions/follow-ups/decomposition and continuity without repeating completed work; wording/delivery checks do not prove adherence. No AC is marked complete from these proxies alone.
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
