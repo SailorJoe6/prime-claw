@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T16:50:00Z'
+updated_date: '2026-12-12T16:51:00Z'
 labels: []
 dependencies: []
 references:
@@ -164,4 +164,6 @@ The reported regression concerns Prime Claw’s experienced tracking coverage an
 Planning checkpoint (2026-12-12): Joe completed the policy interview and requested planning only. Approved decisions are now preserved above; original researcher evidence remains historical. Reviewed current native task, source discovery/continuation guidance and independent task-store topology. Personal-brain fork-maintenance record supplies historical context only, not proof of present versions or causation. No code changed, implementation started, tests run, or Episode allocated. Next: operator reviews the plan.
 
 Execution slice 1 (2026-12-12): exact owned Episode and independent published ticket verified. Implement shared native work-tracking policy in the existing global implement-task skill, with read-only discovery pointers from the role kernel and existing workflows. This avoids a new asset and remains reachable with customized prepare overrides. Reconcile builder guidance and requirements; add focused regressions and run Docker candidate validation. Remaining after this slice: representative model-behavior/continuity validation and any accepted findings. No global activation/restart or lifecycle changes. The accepted host backlog 1.55.3 is used (docs/backlog.md records activation); primary deps binary is an older 1.53.0 fallback and this linked worktree has no built submodule.
+
+Guidance checkpoint: shared Native work tracking policy and existing workflow pointers implemented; requirements and builder docs aligned without a new asset or TypeScript change. New regressions were red before policy changes (2 failures) and now pass; focused placement/kernel/execute run: 16 passed, 1 container test skipped. Wider static run: 33 passed, 9 skipped, 4 failures; all four reproduce unchanged in git-archive baseline b9f2fc48 (stale handoff wording, initialize skill archive wording, builder template metadata, old migration assertion). No baseline repair is included. Docker probe and focused delivery/native-task regressions are running with the documented verified cwd-fix-v0.9.8-r1 source selector. Remaining: inspect Docker results, publish one code slice and acceptance evidence; model-adherence scenarios remain unproved.
 <!-- SECTION:NOTES:END -->
