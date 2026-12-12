@@ -3,10 +3,10 @@ id: PRIMECLAW-83
 title: >-
   Prime Claw: reduced work-tracking coverage and progress visibility after
   replacing Beads with Backlog.md
-status: Ready for Merge
+status: Done
 assignee: []
 created_date: '2026-12-11 20:07'
-updated_date: '2026-12-12 17:25'
+updated_date: '2026-12-12 17:28'
 labels: []
 dependencies: []
 references:
@@ -210,6 +210,8 @@ Standalone command tmp/test-venv/bin/python -m pytest -q -m container tests/test
 Slice 2 publication verified: code 28dc3542fda298f170430eb0b9404c7fac65a746 pushed non-force, direct remote ref matches, git pull --rebase reports up to date and code worktree/index are clean. Exactly four intended files committed; independent task content is separate. All validation handles finished, research child deleted and wait heartbeat removed. Stop after this bounded slice for Conversation review; no further implementation/activation or workflow replay.
 
 Owner review (2026-12-12): accepted two-slice source candidate 28dc3542fda298f170430eb0b9404c7fac65a746 after independent openai-codex/gpt-6.2-astra review found no material defect. Discovery checkpoint finding is resolved. Existing native persistence/compaction and Docker delivery evidence is proportionate; limits on real-model adherence remain disclosed and are not a new live-evaluation or deployment requirement. Source is Ready for Merge under Joe standing safe-completion authority; not merged or activated by this status. Preserve the exact Episode/resources and source-versus-live distinction.
+
+Owner terminal checkpoint (2026-12-12): merged reviewed PRIMECLAW-83 source into main by ordinary fast-forward and pushed non-force. Exact tuple: task PRIMECLAW-83; integrationBranch main; targetHead a70d6fe3aa00122932d5da1189cee053897acfec; candidateHead c9556ad47d6dac5082cf9d956e132f187490d8a7. Direct remote main and local/upstream equal candidateHead. Candidate adds only reviewed two-slice source plus reviewed allocation bookkeeping; no source change beyond independent Astra review. Unrelated templates.json bytes/index and PRIMECLAW-76 ownership fields preserved. Source task is Done with proportionate Docker/native evidence and disclosed model-adherence limits. No global plugin apply, activation or restart occurred.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
