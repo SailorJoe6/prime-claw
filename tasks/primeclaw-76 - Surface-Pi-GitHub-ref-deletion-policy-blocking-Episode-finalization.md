@@ -130,6 +130,8 @@ Refusal fixtures now cover clean checkout, ignored submodule dirt and own admin 
 Corrected cleanup-order documentation: upstream action/readback before clone/runtime loss; documented local Git-backed submodule/admin blockers without all-host guarantees. Validation pending.
 
 Adjusted existing ignored-submodule-dirt refusal assertion for the new earlier native-submodule blocker message. Initial Docker run is still independent evidence; no pass claimed before results.
+
+Independent read-only review caught an existing ignored-submodule-dirt scenario still using the new module-free fixture default. Corrected only that scenario to request initialized submodule setup; no setup ENOENT is accepted as cleanup refusal evidence. Initial run remains pending; rerun will cover this correction.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
