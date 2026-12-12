@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T16:51:00Z'
+updated_date: '2026-12-12T16:52:00Z'
 labels: []
 dependencies: []
 references:
@@ -166,4 +166,6 @@ Planning checkpoint (2026-12-12): Joe completed the policy interview and request
 Execution slice 1 (2026-12-12): exact owned Episode and independent published ticket verified. Implement shared native work-tracking policy in the existing global implement-task skill, with read-only discovery pointers from the role kernel and existing workflows. This avoids a new asset and remains reachable with customized prepare overrides. Reconcile builder guidance and requirements; add focused regressions and run Docker candidate validation. Remaining after this slice: representative model-behavior/continuity validation and any accepted findings. No global activation/restart or lifecycle changes. The accepted host backlog 1.55.3 is used (docs/backlog.md records activation); primary deps binary is an older 1.53.0 fallback and this linked worktree has no built submodule.
 
 Guidance checkpoint: shared Native work tracking policy and existing workflow pointers implemented; requirements and builder docs aligned without a new asset or TypeScript change. New regressions were red before policy changes (2 failures) and now pass; focused placement/kernel/execute run: 16 passed, 1 container test skipped. Wider static run: 33 passed, 9 skipped, 4 failures; all four reproduce unchanged in git-archive baseline b9f2fc48 (stale handoff wording, initialize skill archive wording, builder template metadata, old migration assertion). No baseline repair is included. Docker probe and focused delivery/native-task regressions are running with the documented verified cwd-fix-v0.9.8-r1 source selector. Remaining: inspect Docker results, publish one code slice and acceptance evidence; model-adherence scenarios remain unproved.
+
+Docker checkpoint: scripts/test-tier1.sh --probe passed (exit 0), using the verified documented source selector. Evidence: .test-results/20261212T165017Z-29530-6bbe7022/tier1; immutable image, offline plugin apply/check and RPC discovery passed, exact teardown verified. Focused Docker regressions and final read-only guidance check remain running; no source or global activation has occurred.
 <!-- SECTION:NOTES:END -->
