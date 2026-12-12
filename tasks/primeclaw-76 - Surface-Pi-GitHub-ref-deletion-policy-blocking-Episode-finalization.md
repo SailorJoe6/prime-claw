@@ -4,7 +4,7 @@ title: Recover Episode cleanup when upstream branch deletion is blocked
 status: In Progress
 assignee: []
 created_date: 2026-11-25 13:36
-updated_date: '2026-12-12T18:08:00Z'
+updated_date: '2026-12-12T18:09:00Z'
 labels: []
 dependencies: []
 references:
@@ -114,4 +114,6 @@ Slice 3 review checkpoint: independent read-only openai-codex/gpt-6.2-astra revi
 Slice 3 corrected regression run completed: all new ordering/early-check/ref-disposition and continuation cases pass. Episode suite 414/420 passed; six failures are two existing Beads test blocks still expecting runtime-before-upstream ordering (four failing subtests plus their parent and the merged case). Updated only those expected orders. Reviewed-plan remains 68/69 with the same known baseline prose-description assertion. Evidence: .test-results/primeclaw76-ordering/regressions-rerun.log and .test-results/20261212T175820Z-67100-3327f6ab/tier1/manifest.json. Independent follow-up static review confirms both concrete corrections and the route-fixture fix, with no material new defect found. No full validation/publication/activation claim yet.
 
 Slice 3 final regression run: Episode Node suite PASS, including the old-greeting-boundary negative control. Reviewed-plan suite 68/69; sole failure remains the independently reproduced baseline description assertion at tests/reviewed_plan_extension.test.mjs:755. Corrected Beads order expectations now pass; no code-policy changes were made for that mismatch. Evidence .test-results/primeclaw76-ordering/regressions-final.log; fixture .test-results/20261212T180321Z-69278-c4337dd5/tier1/manifest.json records the broader run failed only for that baseline and confirms isolated network/clean teardown. Final scripts/test-tier1.sh --probe is now running sequentially. Slice remains unpublished pending probe; task In Progress.
+
+Slice 3 final scripts/test-tier1.sh --probe PASS. Evidence .test-results/20261212T180746Z-70831-7cc7eff2/tier1/manifest.json and .test-results/primeclaw76-ordering/probe.log: offline probe checks passed, network absent, teardown verified, manifest published. Sequential Docker regression run passed the Episode suite and negative control; reviewed-plan 68/69 with only the unchanged known baseline prose assertion. Corrected slice passed independent read-only openai-codex/gpt-6.2-astra static follow-up review, no material new defect found. Candidate source publication follows as one separate code commit. No live Orca/historical finalization, merge, release, user-global install/activation, restart or UAT performed; task remains In Progress.
 <!-- SECTION:NOTES:END -->
