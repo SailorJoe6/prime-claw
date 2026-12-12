@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: 2026-12-11 20:07
-updated_date: '2026-12-12T16:49:00Z'
+updated_date: '2026-12-12T16:50:00Z'
 labels: []
 dependencies: []
 references:
@@ -25,6 +25,7 @@ modified_files:
   - src/prime-agent-plugin/skills/project-templates/prepare.md
   - src/prime-agent-plugin/skills/project-templates/execute.md
   - src/prime-agent-plugin/workflows/handoff.md
+  - REQUIREMENTS.md
 type: task
 ordinal: 167000
 ---
