@@ -1,15 +1,20 @@
 ---
 id: PRIMECLAW-81
 title: Upgrade prime-claw to Backlog.md v1.57.4
-status: In Design
+status: In Planning
 assignee:
   - '@Backlog.md-Expert'
 created_date: '2026-12-11T00:28:00Z'
+updated_date: '2026-12-14 17:10'
 labels: []
 dependencies: []
 references:
-  - https://github.com/MrLesk/Backlog.md/releases/tag/v1.57.4
-  - https://github.com/MrLesk/Backlog.md/compare/v1.55.3...v1.57.4
+  - 'https://github.com/MrLesk/Backlog.md/releases/tag/v1.57.4'
+  - 'https://github.com/MrLesk/Backlog.md/compare/v1.55.3...v1.57.4'
+  - scripts/build-backlog.sh
+  - src/prime-agent-plugin/extension-support/task-history-workspace.ts
+  - src/prime-agent-plugin/extension-support/task-episode-ownership.ts
+  - tests/test_backlog_build.py
 documentation:
   - docs/backlog.md
   - docs/project-initialization.md
@@ -41,3 +46,21 @@ Deliver a compatibility-reviewed, rollback-safe adoption of exact v1.57.4. Prese
 - [ ] #8 One coordinated installation and full Prime Agent restart is followed by successful installed-boundary UAT in the owning Conversation, an applicable exact Episode, and an ordinary project session, including representative task authoring, path identity, history, lifecycle, CLI, and MCP behavior.
 - [ ] #9 The Backlog.md Expert receives exact source, build, compatibility, install, restart, UAT, affected-project, unresolved-limit, and rollback evidence before deciding whether to advance `latest-stable`; failures remain explicit and do not trigger automatic retry or cleanup.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. **Freeze the accepted baseline and verify the exact upstream input.** Record the code checkout, independent task-store head, active/uncertain task-native owners, known Backlog consumers, selected-provider markers, and current installed/candidate binaries without running blanket repair. Independently verify the GitHub release, lightweight `v1.57.4` tag, npm `latest` and `gitHead` all identify `3f6349bae5c26abdf5ac528c3a9fdde723a9ab6c`; record the release `target_commitish` separately, prove the non-fast-forward relationship to `v1.55.3`, and derive the supported Bun/build dependency set from the exact tagged source and lockfile.
+
+2. **Add a published-binary compatibility gate before changing live authority.** Build disposable Backlog fixtures around the exact v1.57.4 standalone executable and cover the full versioned `task view --json` envelope (including additive fields), MCP task-tool discovery/names, single-line acceptance-criteria refusal, YAML-only metadata, second-precision timestamps, closed-stdin/non-TTY behavior, custom final statuses, and active/archive/restore/archived-delete semantics. Run the executable from the project root, independent task-store root, linked Episode-style roots, and unrelated working directories with an explicit process environment; prove no supported caller depends on implicit `.env` or `bunfig.toml` loading.
+
+3. **Lock down native task identity and the rename boundary.** Extend fixtures for non-title edits, title renames and collisions, old/new Git paths, active versus archived copies, and same-ID cross-branch records with matching, conflicting, missing, and date-only creation timestamps, including most-progressed versus most-recent selection. Keep ID as canonical authority while retaining the recorded exact `taskPath`: an active owner whose same ID resolves at a different path must fail closed before planning/admission, publication, handoff, execution, transition, or cleanup mutation, with actionable guidance to restore the original path or perform a separately reviewed explicit ownership transition; never auto-rebind. Prove unowned native renames remain usable and unrelated owners, bytes, staging, and history stay unchanged.
+
+4. **Adapt and pin Prime Claw only where the compatibility gate proves a need.** Update the submodule gitlink and every exact version/commit/toolchain binding in the host build script, runtime and Tier-1 Docker builds, build stamps/labels, CLI checks, fixtures, and maintained documentation. Make the smallest plugin/workflow changes needed for v1.57.4 JSON, path-rename, environment, timestamp, and lifecycle behavior; keep policy in editable Markdown and deterministic exact-resource checks in code. Do not adopt unrelated browser/decision features, migrate providers, rewrite legacy records, patch Prime Agent or upstream Backlog, or reset customized managed assets.
+
+5. **Validate and publish a rollback-ready candidate.** Run focused source tests plus the complete Docker-only plugin candidate gate (`scripts/test-tier1.sh --probe` or the equivalent container suite), then build and smoke the exact macOS artifact with the verified pinned toolchain. Record source/tag/npm/ancestry, lockfile and toolchain, version, file type, mode, size, SHA-256, test results, affected files/projects, and unresolved limits. Preserve verified v1.55.3 copies for each overwrite destination outside the worktree, and review and merge all required compatibility code/documentation before any activation.
+
+6. **Prepare one bounded activation window without mutating foreign state.** Re-inventory current Backlog projects, Beads-authoritative projects, customized assets, active/uncertain Episode ownership, independent task-history refs, and running/queued sessions. Coordinate quiescence with affected owners, retain every old-generation resource that a loaded process may read, and stop on identity drift, unsafe concurrent mutation, missing rollback evidence, or uncertain publication rather than repairing, force-stopping, retrying, or cleaning up.
+
+7. **Activate once, prove the installed boundary, and hand off the evidence.** From reviewed canonical primary `main`, install the exact accepted executable (and refresh the user-global plugin only if accepted plugin source changed), verify command resolution/version/digest, then perform one coordinated full Prime Agent restart. Run representative authoring, JSON, MCP, rename/path-identity, history, lifecycle, non-TTY/environment, and rollback checks from the owning Conversation, one applicable exact Episode, and one ordinary project session while preserving provider boundaries. On failure, stop, retain receipts/resources, and coordinate restoration of the destination-specific v1.55.3 artifact under the same maintenance boundary. Send the Backlog.md Expert the exact source, build, compatibility, install, restart, UAT, affected-project, unresolved-limit, and rollback evidence; only that Expert may advance its separate `latest-stable` pointer.
+<!-- SECTION:PLAN:END -->
