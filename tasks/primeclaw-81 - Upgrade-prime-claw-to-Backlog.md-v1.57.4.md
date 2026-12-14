@@ -1,16 +1,16 @@
 ---
 id: PRIMECLAW-81
 title: Upgrade prime-claw to Backlog.md v1.57.4
-status: In Planning
+status: In Progress
 assignee:
   - '@Backlog.md-Expert'
 created_date: '2026-12-11T00:28:00Z'
-updated_date: '2026-12-14 17:10'
+updated_date: '2026-12-14T17:16:00Z'
 labels: []
 dependencies: []
 references:
-  - 'https://github.com/MrLesk/Backlog.md/releases/tag/v1.57.4'
-  - 'https://github.com/MrLesk/Backlog.md/compare/v1.55.3...v1.57.4'
+  - https://github.com/MrLesk/Backlog.md/releases/tag/v1.57.4
+  - https://github.com/MrLesk/Backlog.md/compare/v1.55.3...v1.57.4
   - scripts/build-backlog.sh
   - src/prime-agent-plugin/extension-support/task-history-workspace.ts
   - src/prime-agent-plugin/extension-support/task-episode-ownership.ts
