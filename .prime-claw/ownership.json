@@ -80,6 +80,46 @@
         "term_3b7236b7-c483-49a0-ae9a-86c8c5aaa046",
         "term_58c01e18-e33b-4458-89cb-a858f39c329a"
       ]
+    },
+    "01a27584-82eb-718d-b679-4ca051777679": {
+      "version": 2,
+      "provider": "backlog",
+      "status": "active",
+      "operationId": "793fa981-4ccf-4024-b995-b4980260adfe",
+      "engine": "orca",
+      "ownerSessionId": "01a27584-82eb-718d-b679-4ca051777679",
+      "taskId": "PRIMECLAW-81",
+      "taskPath": ".backlog/tasks/primeclaw-81 - Upgrade-prime-claw-to-Backlog.md-v1.57.4.md",
+      "providerRevision": "1067a5d2c0c87382b3d7116f23651d09c402ff16",
+      "taskEvidence": {
+        "kind": "backlog-git",
+        "repository": {
+          "topology": "independent",
+          "identity": "8d055564e068209c019fac18772556ba09583282363fa9d4ab7dfbf7e0094d2d"
+        },
+        "commit": "1067a5d2c0c87382b3d7116f23651d09c402ff16",
+        "path": "tasks/primeclaw-81 - Upgrade-prime-claw-to-Backlog.md-v1.57.4.md"
+      },
+      "baseRef": "e6c6a6db7d19b9d69606fb7d14a90eda98a883b3",
+      "createdAt": "2026-12-14T17:16:32.038Z",
+      "updatedAt": "2026-12-14T17:20:52.109Z",
+      "integrationBranch": "main",
+      "projectSetupId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf",
+      "worktreeName": "prime-claw-primeclaw-81-episode-793fa981",
+      "worktreeId": "afb6537c-e643-4a5f-b284-f0f627ddcbdf::/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-81-episode-793fa981",
+      "worktreeIdentity": "wt2:local:21c9832c-2388-4833-9ad2-7a6d00249e33",
+      "worktree": "/Users/jlanders/worktrees/prime-claw/prime-claw-primeclaw-81-episode-793fa981",
+      "branch": "JLanders/prime-claw-primeclaw-81-episode-793fa981",
+      "head": "e6c6a6db7d19b9d69606fb7d14a90eda98a883b3",
+      "launchAutomationName": "prime-claw-launch-793fa981-4ccf-4024-b995-b4980260adfe",
+      "episodeId": "01a2758e-9cd9-7092-bbd4-9022445b79e2",
+      "episodeSessionFile": "/Users/jlanders/.prime/agent/sessions/01a2758e-9cd9-7092-bbd4-9022445b79e2.jsonl",
+      "episodeActiveSessionId": "61989d21a4fd",
+      "terminalHandle": "term_143fc148-9a8c-49a0-884f-9b75a4e8e079",
+      "terminalHandles": [
+        "term_143fc148-9a8c-49a0-884f-9b75a4e8e079",
+        "term_ae35e5d9-f9fe-44bf-8249-2f5bcb6f2eba"
+      ]
     }
   }
 }
