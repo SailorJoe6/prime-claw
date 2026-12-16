@@ -2791,6 +2791,22 @@ test("cleanup-only task finalization requires verified absence and unchanged own
 });
 
 test("cleanup-only task finalization refuses unsafe identity or terminal evidence before mutation", async (t) => {
+  for (const [field, value] of [["ownerSessionId", "foreign-owner"], ["taskId", "PRIMECLAW-foreign"]]) {
+    await t.test(`wrong ${field} from a subdirectory`, async () => {
+      const h = cleanupHarness();
+      const record = { ...h.record, [field]: value };
+      h.records.set("owner", record);
+      const resources = structuredClone(h.state);
+      const cwd = join(h.f.root, "ordinary-subdirectory");
+      mkdirSync(cwd);
+      await assert.rejects(finalizeTaskEpisodeCleanup("PRIMECLAW-10.38", h.episodeHead, "merged", {
+        ...h.f.ctx, cwd,
+      }, h.deps), new RegExp(`conflicts on ${field}`));
+      assert.deepEqual(h.record, record);
+      assert.deepEqual(h.state, resources);
+      assert.deepEqual(h.calls, []);
+    });
+  }
   for (const [name, options, pattern] of [
     ["busy runtime", { busy: true }, /Episode has not completed its work/],
     ["dirty Episode", { dirtyEpisode: true }, /worktree is dirty/],
@@ -5064,6 +5080,8 @@ test("production Orca cleanup adapter nonforce-removes only an exact verified-cl
   unlinkSync(join(worktree, "dirty.txt"));
   await assert.rejects(adapter.removeWorktree({ ...record, worktreeIdentity: "foreign-identity" }), /(?:foreign|changed).*worktree/i);
   assert.deepEqual(mutations(), []);
+  await assert.rejects(adapter.removeWorktree({ ...record, projectSetupId: "foreign-setup" }), /foreign Orca worktree identity/);
+  assert.deepEqual(mutations(), []);
   assert.equal(existsSync(worktree), true);
   await adapter.removeWorktree(record);
   assert.deepEqual(await adapter.inspect(record), {}, "same invocation verifies native Orca branch/config deletion using resolved upstream");
@@ -5099,6 +5117,41 @@ function orcaCleanupFinalization(f, upstreamDisposition) {
   };
   return { owners, foreign, deps, ctx, finalize: () => finalizeTaskEpisodeCleanup(record.taskId, head, "merged", ctx, deps) };
 }
+
+test("registered cleanup accepts canonical repository aliases and subdirectories", async (t) => {
+  for (const context of ["alias", "subdirectory"]) await t.test(context, async (t) => {
+    const f = productionOrcaCleanupFixture(t);
+    const h = orcaCleanupFinalization(f);
+    const foreignBefore = h.owners()[h.foreign.ownerSessionId];
+    const cwd = context === "alias" ? `${f.root}-alias` : join(f.root, "ordinary-subdirectory");
+    if (context === "alias") {
+      symlinkSync(f.root, cwd, "dir");
+      t.after(() => rmSync(cwd, { force: true }));
+    } else mkdirSync(cwd);
+    const git = new CliTaskEpisodeCleanupGit();
+    assert.notEqual(cwd, f.root);
+    assert.equal(git.repositoryRoot(cwd), f.root);
+    const guideRoot = join(f.root, "plugin");
+    mkdirSync(join(guideRoot, "skills", "prime-claw-oversee-episode"), { recursive: true });
+    writeFileSync(join(guideRoot, "skills", "prime-claw-oversee-episode", "SKILL.md"), "TERMINAL POLICY");
+    const tools = new Map();
+    createReviewedPlanExtension({ guideRoot, taskCleanup: f.adapter,
+      taskCleanupGit: { ...h.deps.cleanupGit, repositoryRoot: cwd => git.repositoryRoot(cwd), branch: root => git.branch(root) },
+      taskResolver: h.deps.taskResolver,
+    })({ registerTool(tool) { tools.set(tool.name, tool); }, registerCommand() {}, on() {}, sendMessage() {},
+      sendUserMessage() { throw new Error("cleanup must not queue work"); } });
+    const result = await tools.get("finalize_task_episode").execute("cleanup", {
+      taskId: f.record.taskId, episodeHead: f.head, outcome: "merged",
+    }, undefined, undefined, { ...h.ctx, cwd });
+    assert.equal(result.isError, undefined, result.content[0].text);
+    assert.equal(result.details.result.ownershipRemoved, true);
+    assert.equal(h.owners()[f.record.ownerSessionId], undefined);
+    assert.deepEqual(h.owners()[h.foreign.ownerSessionId], foreignBefore);
+    assert.equal(existsSync(f.worktree), false);
+    assert.equal(existsSync(f.record.episodeSessionFile), false);
+    assert.deepEqual(await f.adapter.inspect(f.record), {});
+  });
+});
 
 test("production Orca cleanup preserves delete-then-nonzero as a failure with fresh observations", async (t) => {
   for (const removeLocalBranch of [true, false]) await t.test(`Orca also removes branch/config: ${removeLocalBranch}`, async (t) => {

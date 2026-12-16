@@ -3141,9 +3141,6 @@ export async function finalizeTaskEpisodeCleanup(
   const store = dependencies.ownership ?? { read: readEpisodeOwnership, removeTask: removeTaskEpisodeOwnership };
   const runner = dependencies.taskRunner ?? new ProcessCommandRunner();
   const projectRoot = git.repositoryRoot(ctx.cwd);
-  if (!samePath(projectRoot, ctx.cwd)) {
-    throw new Error("Task Episode cleanup must run from the recorded project root");
-  }
   const record = store.read(projectRoot, ctx.sessionManager.getSessionId());
   if (!record) throw new Error(`No durable task-native Episode ownership exists for ${taskId}`);
   exactOwnedTaskCleanupRecord(record, taskId, ctx.sessionManager.getSessionId());
