@@ -4,7 +4,7 @@ title: Accept canonical repository context for task Episode finalization
 status: In Progress
 assignee: []
 created_date: '2026-12-16T18:16:00Z'
-updated_date: '2026-12-16T18:16:00Z'
+updated_date: '2026-12-16T18:21:00Z'
 labels: []
 dependencies: []
 references:
@@ -22,8 +22,8 @@ Remove only the lexical ctx.cwd equals canonical project-root veto in task Episo
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Safe project-root symlink aliases and harmless repository subdirectories reach supported finalization successfully in disposable fixtures.
-- [ ] #2 Only the lexical cwd equality gate is removed; existing wrong owner/task/branch/worktree/setup/busy/dirty/protected integration-ref refusals remain covered.
+- [x] #1 Safe project-root symlink aliases and harmless repository subdirectories reach supported finalization successfully in disposable fixtures.
+- [x] #2 Only the lexical cwd equality gate is removed; existing wrong owner/task/branch/worktree/setup/busy/dirty/protected integration-ref refusals remain covered.
 - [ ] #3 Run Docker-only candidate validation including Tier 1, and stop with a committed candidate for independent review before code push or Done.
 <!-- AC:END -->
 
@@ -37,4 +37,12 @@ Remove only the lexical ctx.cwd equals canonical project-root veto in task Episo
 
 <!-- SECTION:NOTES:BEGIN -->
 Bound direct main checkout /home/sailorjoe6/Code/prime-claw at 8a19a276a6a81b834ae81ff0a24185321ae5de49. Canonical Git metadata lists only this primary checkout. Primary ownership has no PRIMECLAW-85 collision; three foreign records are preserved. Code and independent task clone were clean. Task clone safely fast-forwarded to current published history before search; stale duplicate PRIMECLAW-70 warning disappeared. Groma is unavailable and not needed for this narrow fix. Parent holds code publication and Done pending independent review.
+
+Candidate 8871f9827b3d1c970d838950bf735c16a9cbd672 on direct main; base 8a19a276a6a81b834ae81ff0a24185321ae5de49. Production change removes exactly the three-line lexical cwd/root equality veto from finalizeTaskEpisodeCleanup. Canonical Git root, root-scoped exact ownership, integration and cleanup checks remain unchanged. No missing genuine repository identity check was needed for this failure: cleanup still resolves the registry at canonical Git root and verifies the recorded worktree in that repository, exact owner/task, integration target and downstream resources.
+
+Disposable fixture evidence (.test-results/primeclaw-85-99a6e06a942f/): baseline-red.log reproduces both alias and subdirectory refusal with old source. Candidate focused-cleanup.log passes all 164 tests (60 top-level; no skips) in existing immutable Tier-1 image sha256:ff3f1436381cfce42697fdf8a0b2013f43c50c4348893c1d157670c31b93f723, Node v22.23.5, --network none, read-only candidate snapshot, tmpfs runtime and no live services. New registered finalize_task_episode cases use real Git root/branch resolution, production ownership store and cleanup adapter with fixture Orca/session transports; confirm exact resources removed and foreign owner unchanged. Added wrong owner/task subdirectory and wrong Orca setup refusals. Existing busy/dirty/worktree/head/integration-ref protections pass. Exact Docker commands are saved in commands.txt. Initial snapshot permissions caused EACCES before tests; normalized only disposable snapshot permissions and reran. This focused Docker run is NOT a full Tier-1 installation/probe pass.
+
+Required post-source-change scripts/test-tier1.sh --probe exits 1: missing .env (set exactly one supported selector). No selector/CA input is known. Known /home/sailorjoe6/Code/prime-agent is clean main 2d24ad4e, not the supported annotated cwd-fix-v0.9.8-r1 release; it was not selected, modified or built. Parent confirmed no approved selector is available. No CA test ran, so CA availability is unknown, not a demonstrated failure. Host python3 -m pytest tests/test_reviewed_plan_extension.py -q failed because pytest is not installed. uv run --with pytest --with pyyaml python -m pytest tests/test_reviewed_plan_extension.py -q passed 10 static tests and skipped 10 container tests as intended; no host plugin apply/check/probe ran. git diff --check passed.
+
+Review hold: candidate code is committed locally only, not pushed. Task stays In Progress, AC3 incomplete because full Tier1 is blocked. Parent owns independent review and any later code publication/Done decision. No live historical cleanup/replay, installed assets, ownership/Orca registries, external apps, services or global activation changed. After review and successful prerequisites, publication remains separate from any explicitly authorized accepted-main global apply/check, coordinated full restart and owner/Episode/ordinary-session UAT; no activation is authorized here.
 <!-- SECTION:NOTES:END -->
