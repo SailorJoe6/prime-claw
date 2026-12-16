@@ -14,7 +14,7 @@ import {
   EpisodeStateUncertainError, OrcaMutationUncertainError, OrcaUnavailableError,
   allocateReservedTaskEpisode, bundleContentDigest, commitConversationTaskStatus, createSpecEpisode, createTaskEpisode, handoffSpecEpisode,
   restoreBlockedSpecEpisode, transitionSpecEpisodeToTaskOwnership,
-  handoffTaskEpisode, continueTaskEpisodeExecute, resolveBlockedWorkflowAuthority, finalizeTaskEpisodeCleanup,
+  handoffTaskEpisode, continueTaskEpisodeExecute, resolveBlockedWorkflowAuthority, finalizeTaskEpisodeCleanup, resolveTaskEpisodePlacement,
   verifyActiveTaskEpisodeContinuity,
 } from "../src/prime-agent-plugin/extension-support/spec-episode.ts";
 import { parseEpisodeOwnership, writeEpisodeOwnership } from "../src/prime-agent-plugin/extension-support/episode-ownership.ts";
@@ -1357,6 +1357,49 @@ function assertNativeContinuationExceedsSyncBuffer(h) {
   assert.ok(statSync(out).size > 1024 * 1024, "real native JSON exceeds the old synchronous buffer");
   unlinkSync(out);
 }
+
+test("registered owned Backlog handoff accepts alias setup inventory without changing Episode resources", async (t) => {
+  const h = committedBacklogContinuation(t), { f } = h;
+  const current = h.commit("alias-continuation");
+  const local = h.bind(current.evidence, current.oid);
+  const initial = parseEpisodeOwnership({ ...local, engine: "orca", projectSetupId: f.wt.projectSetupId,
+    worktreeId: f.wt.id, worktreeIdentity: f.wt.identity, terminalHandle: "terminal" });
+  f.ownership.write(f.root, initial);
+  f.calls.length = 0;
+  const alias = join(f.root, "repository-alias");
+  symlinkSync(f.root, alias, "dir");
+  const inventory = new CliOrcaAdapter((args) => {
+    assert.deepEqual(args, ["project", "setups", "--json"]);
+    f.calls.push(["setup-inventory"]);
+    return JSON.stringify({ ok: true, result: { setups: [{ id: initial.projectSetupId,
+      projectId: "fixture-project", path: alias, setupState: "ready" }] } });
+  });
+  f.orca.listReadySetups = (repo) => inventory.listReadySetups(repo);
+  const prompts = [];
+  f.publisher.deliverHandoff = async (route, handoff, execute, onHandoffAdmitted) => {
+    assert.equal(route, initial.episodeActiveSessionId);
+    f.calls.push(["handoff", handoff, execute]);
+    prompts.push(handoff);
+    await onHandoffAdmitted?.();
+    prompts.push(execute);
+  };
+  const result = await h.run();
+  assert.equal(result.isError, undefined, result.content[0].text);
+  assert.equal(result.details.episodeId, initial.episodeId);
+  assert.equal(result.details.episodeActiveSessionId, initial.episodeActiveSessionId);
+  assert.equal(f.calls.filter(([kind]) => kind === "setup-inventory").length, 1);
+  assert.equal(f.calls.filter(([kind]) => kind === "handoff").length, 1);
+  assert.equal(prompts.length, 2, "one canonical handoff plus its sole execute follow-up");
+  assert.match(prompts[0], /HANDOFF POLICY/); assert.match(prompts[1], /EXECUTE POLICY/);
+  const observation = readHandoffObservation(f, result.details.observationReference, prompts);
+  assert.equal(observation.episodeSessionObservation.session.sessionId, initial.episodeId);
+  assert.equal(observation.episodeSessionObservation.state.activeSessionId, initial.episodeActiveSessionId);
+  for (const key of ["operationId", "engine", "ownerSessionId", "taskId", "baseRef", "worktree", "branch",
+    "projectSetupId", "worktreeId", "worktreeIdentity", "terminalHandle", "routingEnvironmentId",
+    "episodeId", "episodeSessionFile", "episodeActiveSessionId"]) assert.deepEqual(f.record[key], initial[key], key);
+  assert.equal(f.calls.some(([kind]) => ["fresh", "execute", "reopen", "promote", "local-create", "orca-create",
+    "task-terminal", "auto-create", "auto-run"].includes(kind)), false, "no new resources, route or initial assignment");
+});
 
 test("registered independent Backlog handoff and execute-only keep large committed evidence readable after publication advances", async (t) => {
   const h = committedBacklogContinuation(t), { f } = h;
@@ -3144,12 +3187,14 @@ test("Orca binding requires positive visible provider readiness", async () => {
   assert.equal(f.record.status, "uncertain"); assert.equal(f.calls.some((call) => call[0] === "auto-remove"), false);
 });
 
-test("CLI Orca adapter encodes background provider launch without activate", async () => {
+test("CLI Orca adapter encodes background provider launch without activate", async (t) => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "prime-claw-orca-cli-")));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   const commands = [];
   const runner = (args) => {
     commands.push(args);
     const key = args.slice(0, 2).join(" ");
-    if (key === "project setups") return JSON.stringify({ ok: true, result: { setups: [{ id: "setup", projectId: "project", hostId: "local", path: "/repo", displayName: "repo", setupState: "ready" }] } });
+    if (key === "project setups") return JSON.stringify({ ok: true, result: { setups: [{ id: "setup", projectId: "project", hostId: "local", path: root, displayName: "repo", setupState: "ready" }] } });
     if (key === "worktree create") return JSON.stringify({ ok: true, result: { worktree: { id: "repo::/wt", identity: { key: "wt2:local:one" }, path: "/wt", branch: "refs/heads/generated", head: "base", projectHostSetupId: "setup" } } });
     if (key === "automations create") return JSON.stringify({ ok: true, result: { automation: { id: "auto" } } });
     if (key === "automations run") return JSON.stringify({ ok: true, result: { run: { id: "run" } } });
@@ -3161,7 +3206,7 @@ test("CLI Orca adapter encodes background provider launch without activate", asy
     if (key === "terminal read") return JSON.stringify({ ok: true, result: { terminal: { source: "screen", tail: ["← manage model"] } } });
     throw new Error(`unexpected ${args}`);
   };
-  const adapter = new CliOrcaAdapter(runner); const setups = await adapter.listReadySetups("/repo");
+  const adapter = new CliOrcaAdapter(runner); const setups = await adapter.listReadySetups(root);
   const wt = await adapter.createWorktree({ setup: setups[0], name: "episode", baseRef: "base" });
   const auto = await adapter.createLaunchAutomation({ worktreeId: wt.id, name: "launch", prompt: "execute" });
   await adapter.runAutomation(auto); await adapter.removeAutomation(auto);
@@ -3176,18 +3221,68 @@ test("CLI Orca adapter encodes background provider launch without activate", asy
 });
 
 
-test("CLI setup inventory stops at supported local project setups", async () => {
+test("CLI setup inventory stops at supported local project setups", async (t) => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "prime-claw-orca-inventory-")));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   const commands = [];
   const adapter = new CliOrcaAdapter((args) => {
     commands.push(args);
-    if (args[0] === "project" && args[1] === "setups") return JSON.stringify({ ok: true, result: { setups: [{ id: "local", projectId: "project", path: "/repo", setupState: "missing" }] } });
+    if (args[0] === "project" && args[1] === "setups") return JSON.stringify({ ok: true, result: { setups: [{ id: "local", projectId: "project", path: root, setupState: "missing" }] } });
     throw new Error(`unexpected unsupported inventory call ${args}`);
   });
-  assert.deepEqual(await adapter.listReadySetups("/repo"), []);
+  assert.deepEqual(await adapter.listReadySetups(root), []);
   assert.equal(commands.length, 1);
   assert.deepEqual(commands[0].slice(0, 2), ["project", "setups"]);
 });
 
+
+test("CLI setup inventory matches only existing repository directories through canonical aliases", async (t) => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), "prime-claw-orca-paths-")));
+  t.after(() => rmSync(base, { recursive: true, force: true }));
+  const root = join(base, "repository"), alias = join(base, "repository-alias");
+  const other = join(base, "other"), wrongAlias = join(base, "wrong-alias");
+  const missing = join(base, "missing"), dangling = join(base, "dangling"), file = join(base, "file");
+  mkdirSync(root); mkdirSync(other); symlinkSync(root, alias, "dir");
+  symlinkSync(other, wrongAlias, "dir"); symlinkSync(missing, dangling, "dir"); writeFileSync(file, "not a directory");
+  const id = "123e4567-e89b-12d3-a456-426614174000";
+  const row = { id, projectId: "project", path: root, setupState: "ready" };
+  let rows = [row];
+  const adapter = new CliOrcaAdapter((args) => {
+    assert.deepEqual(args, ["project", "setups", "--json"]);
+    return JSON.stringify({ ok: true, result: { setups: rows } });
+  });
+  const ctx = { hasUI: false };
+  for (const inventoryPath of [root, alias]) {
+    rows = [{ ...row, path: inventoryPath }];
+    for (const requestedPath of [root, alias]) {
+      const ready = await adapter.listReadySetups(requestedPath);
+      assert.equal(ready.length, 1);
+      assert.equal(ready[0].id, id);
+      assert.equal(ready[0].path, inventoryPath, "keep the raw saved setup path");
+      assert.equal(ready[0].hostId, "local");
+      assert.deepEqual(await resolveTaskEpisodePlacement(requestedPath, `id:${id}`, ctx, { orca: adapter }), {
+        engine: "orca", projectSetupId: id,
+      });
+      await assert.rejects(resolveTaskEpisodePlacement(requestedPath, "id:123e4567-e89b-12d3-a456-426614174001", ctx, { orca: adapter }), /No ready.*matches/);
+    }
+  }
+  for (const path of [other, wrongAlias, missing, dangling, file]) {
+    rows = [{ ...row, path }];
+    assert.deepEqual(await adapter.listReadySetups(root), [], `reject foreign/invalid inventory ${path}`);
+    await assert.rejects(resolveTaskEpisodePlacement(root, undefined, ctx, { orca: adapter }), /No ready Orca/);
+  }
+  // Identical lexical spellings cannot make non-directories valid.
+  for (const path of [missing, dangling, file]) {
+    rows = [{ ...row, path }];
+    assert.deepEqual(await adapter.listReadySetups(path), []);
+    rows = [row];
+    assert.deepEqual(await adapter.listReadySetups(path), []);
+  }
+  rows = [{ ...row, path: alias, setupState: "missing" }];
+  assert.deepEqual(await adapter.listReadySetups(root), []);
+  rows = [row, { ...row, id: "second", path: alias, projectId: "foreign-project" }];
+  await assert.rejects(adapter.listReadySetups(root), /conflicting project identities/);
+});
 
 test("retained CLI inventory permits local fallback only for a missing executable", async () => {
   const missing = new CliOrcaAdapter(() => { const error = new Error("orca missing"); error.code = "ENOENT"; throw error; });

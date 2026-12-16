@@ -967,7 +967,16 @@ export class CliOrcaAdapter implements OrcaAdapter {
   }
   private readyLocalSetups(projectRoot: string, localResult: JsonObject): OrcaProjectSetup[] {
     const localRows = Array.isArray(localResult.setups) ? localResult.setups.map((value) => object(value, "Orca setup")) : [];
-    const localProjects = localRows.filter((row) => typeof row.path === "string" && samePath(row.path, projectRoot));
+    let canonicalRoot: string;
+    try {
+      if (!statSync(projectRoot).isDirectory()) return [];
+      canonicalRoot = realpathSync(projectRoot);
+    } catch { return []; }
+    const localProjects = localRows.filter((row) => {
+      if (typeof row.path !== "string") return false;
+      try { return statSync(row.path).isDirectory() && realpathSync(row.path) === canonicalRoot; }
+      catch { return false; }
+    });
     if (localProjects.length === 0) return [];
     const projectIds = new Set(localProjects.map((row) => stringField(row, "projectId", "Orca setup")));
     if (projectIds.size !== 1) throw new Error("Orca has conflicting project identities for the exact local path");
